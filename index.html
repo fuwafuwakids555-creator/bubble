@@ -299,7 +299,7 @@ button.timerBtn.ownerBtn {
 
 <script>
 
-// 更新日：2026-11-28
+// 更新日：2026-11-29
 
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyT3SeO06Z5fpoZWbBZPmLrbEO88n7Dlx6vDhwwqJ5ZBIO-x7xSFAWKVXp88y6e_8d_aA/exec';
 
@@ -878,10 +878,34 @@ function notifyOwner() {
 }
 
 function notifyChange() {
-  if (!confirm('両替を依頼しますか？')) return;
-
-  notifyButton('changeCallBtn','両替','change_call','両替の呼び出しです');
-
+  const btn = el('changeCallBtn');
+  if (!btn || btn.disabled || el('changeDialog')) return;
+  const dialog = document.createElement('dialog');
+  dialog.id = 'changeDialog';
+  dialog.style.cssText = 'width:min(88vw,420px);box-sizing:border-box;border:2px solid #00897b;border-radius:16px;padding:20px;color:#111;background:white';
+  dialog.innerHTML = `<form method="dialog">
+    <h2 style="margin-top:0">両替依頼</h2>
+    <p>必要な硬貨・紙幣を選択してください（複数可）</p>
+    ${['100円玉','500円玉','1,000円札'].map(item => `<label style="display:flex;align-items:center;gap:12px;padding:15px;margin:8px 0;border:1px solid #aaa;border-radius:10px;font-size:24px;font-weight:bold"><input type="checkbox" value="${item}" style="width:25px;height:25px">${item}</label>`).join('')}
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <button type="button" id="changeCancel" style="flex:1;padding:12px;font-size:18px">キャンセル</button>
+      <button type="button" id="changeSend" disabled style="flex:1;padding:12px;font-size:18px;background:#00897b;color:white;border-radius:8px">送信する</button>
+    </div></form>`;
+  document.body.appendChild(dialog);
+  const selected = () => Array.from(dialog.querySelectorAll('input:checked'), input => input.value);
+  const send = dialog.querySelector('#changeSend');
+  dialog.addEventListener('change', () => { send.disabled = !selected().length; });
+  dialog.addEventListener('close', () => dialog.remove(), {once:true});
+  dialog.querySelector('#changeCancel').onclick = () => dialog.close();
+  dialog.querySelector('form').onsubmit = event => event.preventDefault();
+  send.onclick = () => {
+    const items = selected();
+    if (!items.length || btn.disabled) return;
+    send.disabled = true;
+    dialog.close();
+    notifyButton('changeCallBtn','両替','change_call','必要な両替：'+items.join('、'));
+  };
+  dialog.showModal();
 }
 
 function isStillFinished(num,token) {
