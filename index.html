@@ -877,7 +877,7 @@ function notifyOwner() {
   dialog.innerHTML = `<form method="dialog">
     <h2 style="margin-top:0">責任者呼び出し</h2>
     <p>呼び出し理由を選択してください（複数可）</p>
-    ${['クレーム対応','機材トラブル','スタッフ交代ー休憩','緊急対応','問合せ','その他','美女がいる'].map(item => `<label style="display:flex;align-items:center;gap:12px;padding:10px;margin:6px 0;border:1px solid #aaa;border-radius:10px;font-size:20px;font-weight:bold"><input type="checkbox" value="${item}" style="width:25px;height:25px">${item}</label>`).join('')}
+    ${['クレーム対応','機材トラブル','スタッフ交代・休憩','緊急対応','問合せ','その他','美女がいる'].map(item => `<label style="display:flex;align-items:center;gap:12px;padding:10px;margin:6px 0;border:1px solid #aaa;border-radius:10px;font-size:20px;font-weight:bold"><input type="checkbox" value="${item}" style="width:25px;height:25px">${item}</label>`).join('')}
     <textarea id="ownerOther" hidden maxlength="200" placeholder="その他の理由を入力" style="box-sizing:border-box;width:100%;font-size:18px" rows="2"></textarea>
     <div style="display:flex;gap:10px;margin-top:14px">
       <button type="button" id="ownerCancel" style="flex:1;padding:12px;font-size:18px">キャンセル</button>
