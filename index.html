@@ -1,3 +1,7 @@
+
+
+
+
 <!DOCTYPE html>
 
 <html lang="ja">
@@ -299,7 +303,7 @@ button.timerBtn.ownerBtn {
 
 <script>
 
-// 更新日：2026-11-29
+// 更新日：2026-11-30
 
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyT3SeO06Z5fpoZWbBZPmLrbEO88n7Dlx6vDhwwqJ5ZBIO-x7xSFAWKVXp88y6e_8d_aA/exec';
 
@@ -865,16 +869,43 @@ function notifyYen10000() {
 }
 
 function notifyOwner() {
-  if (!confirm('責任者を呼び出しますか？')) return;
-
-  notifyButton(
-
-    'ownerCallBtn','責任者<br>呼び出し','owner_call',
-
-    '責任者呼び出しです'
-
-  );
-
+  const btn = el('ownerCallBtn');
+  if (!btn || btn.disabled || el('ownerDialog')) return;
+  const dialog = document.createElement('dialog');
+  dialog.id = 'ownerDialog';
+  dialog.style.cssText = 'width:min(90vw,440px);max-height:85vh;overflow:auto;box-sizing:border-box;border:2px solid #673ab7;border-radius:16px;padding:16px;color:#111;background:white';
+  dialog.innerHTML = `<form method="dialog">
+    <h2 style="margin-top:0">責任者呼び出し</h2>
+    <p>呼び出し理由を選択してください（複数可）</p>
+    ${['クレーム対応','機材トラブル','スタッフ交代ー休憩','緊急対応','問合せ','その他','美女がいる'].map(item => `<label style="display:flex;align-items:center;gap:12px;padding:10px;margin:6px 0;border:1px solid #aaa;border-radius:10px;font-size:20px;font-weight:bold"><input type="checkbox" value="${item}" style="width:25px;height:25px">${item}</label>`).join('')}
+    <textarea id="ownerOther" hidden maxlength="200" placeholder="その他の理由を入力" style="box-sizing:border-box;width:100%;font-size:18px" rows="2"></textarea>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button type="button" id="ownerCancel" style="flex:1;padding:12px;font-size:18px">キャンセル</button>
+      <button type="button" id="ownerSend" disabled style="flex:1;padding:12px;font-size:18px;background:#673ab7;color:white;border-radius:8px">送信する</button>
+    </div></form>`;
+  document.body.appendChild(dialog);
+  const selected = () => Array.from(dialog.querySelectorAll('input:checked'), input => input.value);
+  const other = dialog.querySelector('#ownerOther');
+  const send = dialog.querySelector('#ownerSend');
+  const update = () => {
+    const items = selected();
+    other.hidden = !items.includes('その他');
+    send.disabled = !items.length || (!other.hidden && !other.value.trim());
+  };
+  dialog.addEventListener('change', update);
+  other.addEventListener('input', update);
+  dialog.addEventListener('close', () => dialog.remove(), {once:true});
+  dialog.querySelector('#ownerCancel').onclick = () => dialog.close();
+  dialog.querySelector('form').onsubmit = event => event.preventDefault();
+  send.onclick = () => {
+    update();
+    if (send.disabled || btn.disabled) return;
+    const reasons = selected().map(item => item === 'その他' ? 'その他：'+other.value.trim() : item);
+    send.disabled = true;
+    dialog.close();
+    notifyButton('ownerCallBtn','責任者<br>呼び出し','owner_call','呼び出し理由：'+reasons.join('、'));
+  };
+  dialog.showModal();
 }
 
 function notifyChange() {
@@ -2402,3 +2433,7 @@ Object.assign(window,{
 </body>
 
 </html>
+
+
+
+
