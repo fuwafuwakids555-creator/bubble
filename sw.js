@@ -1,6 +1,6 @@
-/* sw.js - index.html用。更新日：2026-10-10
+/* sw.js - index.html用。更新日：2026-12-20
    index.html、audio-fix.js、WAVと同じフォルダに配置してください。 */
-const SHELL = 'bb-timer-shell-v20261010-2';
+const SHELL = 'bb-timer-shell-v20261220-1';
 const AUDIO = 'bb-timer-audio-v20261010'; // audio-fix.jsと一致させる
 const ROOT = new URL('./', self.registration.scope).href;
 const TIMER = new URL('index.html', ROOT).href;
@@ -33,9 +33,9 @@ async function preserveAudio(file, cache, oldKeys) {
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL);
-    // These two files are essential. Do not activate an incomplete update.
-    await cache.addAll([new Request(TIMER, {cache:'reload'}), new Request(PATCH, {cache:'reload'})]);
-    for (const file of ['./','manifest.json']) {
+    // The integrated index.html contains the complete audio implementation.
+    await cache.addAll([new Request(TIMER, {cache:'reload'})]);
+    for (const file of ['./','manifest.json','audio-fix.js']) {
       try { await cache.add(new Request(new URL(file, ROOT).href, {cache:'reload'})); } catch (_) {}
     }
     const audioCache = await caches.open(AUDIO);
@@ -78,8 +78,23 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(SHELL);
     try {
-      const response = await fetch(req);
-      if (response.ok) await cache.put(req, response.clone()).catch(() => {});
+      // 起動・再読み込み時はHTTPキャッシュに頼らず最新版を取得。
+      // 通信不可のときだけ保存済みのアプリを使う。
+      const response = await fetch(req, {cache:'no-store'});
+      const isEntry = req.mode === 'navigate' &&
+        (url.pathname === new URL(ROOT).pathname ||
+         url.pathname === new URL(TIMER).pathname);
+      if (response.ok) {
+        await cache.put(req, response.clone()).catch(() => {});
+        // / と /index.html の両方から同じ最新HTMLをオフラインで開けるようにする。
+        if (isEntry && /text\/html/i.test(response.headers.get('content-type') || '')) {
+          await cache.put(TIMER, response.clone()).catch(() => {});
+          await cache.put(ROOT, response.clone()).catch(() => {});
+        }
+      } else if (req.mode === 'navigate' && response.status >= 500) {
+        const saved = await cache.match(req) || await cache.match(TIMER);
+        if (saved) return saved;
+      }
       return response;
     } catch (error) {
       const saved = await cache.match(req);
