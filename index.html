@@ -1,7 +1,3 @@
-
-
-
-
 <!DOCTYPE html>
 
 <html lang="ja">
@@ -101,6 +97,9 @@ if ('serviceWorker' in navigator) {
 
       updateViaCache:'none'
 
+    }).then(registration => {
+      // 新しいサービスワーカーを確認。営業中のページは強制再読み込みしない。
+      registration.update().catch(() => {});
     }).catch(() => {});
 
   });
@@ -192,6 +191,7 @@ button.timerBtn.ownerBtn {
 <h2 id="deviceLabel"></h2>
 
 <div id="networkStatus">確認中</div>
+<small style="display:inline-block;margin:4px;color:#666">アプリ版：2026-12-20</small>
 
 <div id="controls">
 
@@ -303,7 +303,7 @@ button.timerBtn.ownerBtn {
 
 <script>
 
-// 更新日：2026-11-30
+// 更新日：2026-12-20（初期料金同期・アプリ更新）
 
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyT3SeO06Z5fpoZWbBZPmLrbEO88n7Dlx6vDhwwqJ5ZBIO-x7xSFAWKVXp88y6e_8d_aA/exec';
 
@@ -400,9 +400,20 @@ function yen(n) {
 
 }
 
+// 初期料金を変更すると、その値の組み合わせが自動的に新バージョンになります。
 const originalPrices = {10:600, 20:600, 30:1200};
 const durations = [10, 20, 30];
-let prices = readStored('bbTimerPrices', originalPrices);
+const PRICE_VERSION = JSON.stringify(originalPrices);
+let prices;
+if (localStorage.getItem('bbPriceVersion') !== PRICE_VERSION) {
+  // 初回・初期料金変更時のみ、各端末の料金設定を初期料金へ更新。
+  prices = {...originalPrices};
+  localStorage.setItem('bbTimerPrices', JSON.stringify(prices));
+  localStorage.setItem('bbPriceVersion', PRICE_VERSION);
+} else {
+  // 同じ初期料金なら端末ごとの設定をそのまま維持。
+  prices = readStored('bbTimerPrices', originalPrices);
+}
 let revenue = {};
 
 function getPrice(minutes) {
@@ -877,7 +888,7 @@ function notifyOwner() {
   dialog.innerHTML = `<form method="dialog">
     <h2 style="margin-top:0">責任者呼び出し</h2>
     <p>呼び出し理由を選択してください（複数可）</p>
-    ${['クレーム対応','機材トラブル(音楽が止まったなど)','スタッフ交代・休憩','緊急対応(強風など)','問合せが来た','その他'].map(item => `<label style="display:flex;align-items:center;gap:12px;padding:10px;margin:6px 0;border:1px solid #aaa;border-radius:10px;font-size:20px;font-weight:bold"><input type="checkbox" value="${item}" style="width:25px;height:25px">${item}</label>`).join('')}
+    ${['クレーム対応','機材トラブル','スタッフ交代ー休憩','緊急対応','問合せ','その他','美女がいる'].map(item => `<label style="display:flex;align-items:center;gap:12px;padding:10px;margin:6px 0;border:1px solid #aaa;border-radius:10px;font-size:20px;font-weight:bold"><input type="checkbox" value="${item}" style="width:25px;height:25px">${item}</label>`).join('')}
     <textarea id="ownerOther" hidden maxlength="200" placeholder="その他の理由を入力" style="box-sizing:border-box;width:100%;font-size:18px" rows="2"></textarea>
     <div style="display:flex;gap:10px;margin-top:14px">
       <button type="button" id="ownerCancel" style="flex:1;padding:12px;font-size:18px">キャンセル</button>
@@ -2433,7 +2444,3 @@ Object.assign(window,{
 </body>
 
 </html>
-
-
-
-
