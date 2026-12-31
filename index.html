@@ -40,6 +40,8 @@ h1{font-size:26px;margin-bottom:6px}
 #hideSalesBtn{background:#666;color:white;display:none}
 #closingReportBtn{background:#155c39;color:white}
 #openingCheckBtn{background:#087a08;color:white}
+#operationButtons{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:8px 4px;max-width:100%}
+#operationButtons button{flex:1 1 auto;min-width:0;white-space:nowrap;margin:0;font-size:clamp(16px,4vw,22px);padding:10px 12px}
 #openingCheckStatus{font-size:14px;font-weight:bold;color:#155c39}
 #openingCheckDialog{width:min(92vw,460px);max-height:85vh;overflow:auto;box-sizing:border-box;border:2px solid #087a08;border-radius:16px;padding:18px;color:#111;background:white}
 #openingCheckDialog h2{margin:0 0 12px}
@@ -267,8 +269,12 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 
 <button id="deviceBtn" onclick="changeDeviceName()">端末名変更</button>
 
-<button id="openingCheckBtn" type="button" onclick="showOpeningCheck()">営業開始</button>
+<div id="operationButtons">
+  <button id="openingCheckBtn" type="button" onclick="showOpeningCheck()">営業開始</button>
+  <button id="closingReportBtn" type="button" onclick="sendClosingReport()">営業終了</button>
+</div>
 <span id="openingCheckStatus" role="status" aria-live="polite"></span>
+<div id="closingReportStatus" role="status" aria-live="polite"></div>
 
 <details><summary>料金設定（この端末）</summary>
 <form id="priceForm">
@@ -298,8 +304,7 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 
 <button id="hideSalesBtn" onclick="hideSales()">売上を隠す</button>
 
-<button id="closingReportBtn" type="button" onclick="sendClosingReport()">運営終了</button>
-<div id="closingReportStatus" role="status" aria-live="polite"></div>
+
 
 <div id="summary">
 
@@ -1263,7 +1268,7 @@ async function sendClosingReport() {
   } finally {
     closingReportInFlight = false;
     button.disabled = false;
-    button.textContent = '運営終了';
+    button.textContent = '営業終了';
   }
 }
 
