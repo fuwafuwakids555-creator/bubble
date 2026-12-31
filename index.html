@@ -31,7 +31,7 @@ h1{font-size:26px;margin-bottom:6px}
 
 #timerCount,#startNumber,#playMode{font-size:16px;padding:2px;width:90px}
 
-#createBtn,#salesBtn,#hideSalesBtn,#deviceBtn,#flushBtn,#closingReportBtn{font-size:22px;padding:10px 18px;border-radius:10px;cursor:pointer;font-weight:bold;margin:8px 4px}
+#createBtn,#salesBtn,#hideSalesBtn,#deviceBtn,#flushBtn,#closingReportBtn,#openingCheckBtn{font-size:22px;padding:10px 18px;border-radius:10px;cursor:pointer;font-weight:bold;margin:8px 4px}
 
 #flushBtn{background:#2196f3;color:white}
 
@@ -39,6 +39,17 @@ h1{font-size:26px;margin-bottom:6px}
 
 #hideSalesBtn{background:#666;color:white;display:none}
 #closingReportBtn{background:#155c39;color:white}
+#openingCheckBtn{background:#087a08;color:white}
+#openingCheckStatus{font-size:14px;font-weight:bold;color:#155c39}
+#openingCheckDialog{width:min(92vw,460px);max-height:85vh;overflow:auto;box-sizing:border-box;border:2px solid #087a08;border-radius:16px;padding:18px;color:#111;background:white}
+#openingCheckDialog h2{margin:0 0 12px}
+.openingCheckRows{display:grid;gap:0}
+.openingCheckRow{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #ddd;padding:10px 0;font-size:18px}
+.openingCheckRow strong{text-align:right;overflow-wrap:anywhere}
+.openingCheckWarnings{background:#fff3cd;border:1px solid #ff9800;border-radius:8px;padding:10px;margin:10px 0;font-weight:bold}
+.openingCheckActions{display:flex;gap:10px;margin-top:16px}
+.openingCheckActions button{flex:1;font-size:18px;font-weight:bold;padding:12px 5px;border-radius:8px;border:1px solid #aaa;cursor:pointer}
+#openingCheckConfirm{background:#087a08;color:white;border-color:#087a08}
 #closingReportBtn:disabled{opacity:.6;cursor:default}
 #closingReportStatus{font-size:14px;font-weight:bold;margin:4px 8px;color:#155c39}
 
@@ -199,9 +210,10 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 
 <div style="margin:10px 4px 14px;padding:14px 16px;background:#fff3cd;border:3px solid #ff9800;border-radius:12px;font-size:22px;font-weight:bold;line-height:1.6;color:#111">
 
- ⚠️ 一万円札を受け取ったときは、必ず「一万円札」ボタンを押してください。<br>
-  営業終了後に一万円札の枚数を確認します。<br>
-  
+⚠️ 一万円札が入ったときは「一万円札」ボタンを押してください。<br>
+
+営業終了後に枚数確認いたします。
+
 </div>
 
 <h1>バブルボール＆ふわふわ タイマー</h1>
@@ -209,7 +221,7 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 <h2 id="deviceLabel"></h2>
 
 <div id="networkStatus">確認中</div>
-<small style="display:inline-block;margin:4px;color:#666">アプリ版：2026-12-31（運営終了報告）</small>
+<small style="display:inline-block;margin:4px;color:#666">アプリ版：2026-12-31（営業開始確認・運営終了報告）</small>
 
 <div id="controls">
 
@@ -254,6 +266,9 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 <button id="createBtn" onclick="generateTimers()">個数確定</button>
 
 <button id="deviceBtn" onclick="changeDeviceName()">端末名変更</button>
+
+<button id="openingCheckBtn" type="button" onclick="showOpeningCheck()">営業開始</button>
+<span id="openingCheckStatus" role="status" aria-live="polite"></span>
 
 <details><summary>料金設定（この端末）</summary>
 <form id="priceForm">
@@ -1034,6 +1049,126 @@ function updateDailySummaryView(dateKey) {
   displayGoodsSummary('goodsDailySummary',storedGoods(d),dateKey===currentDateKey);
   setText('sumFeeTotal',yen(storedRevenue(d,10)+storedRevenue(d,20)+storedRevenue(d,30)+goodsRevenue(storedGoods(d))-storedRefund(d)));
 
+}
+
+// 営業開始前に、実際に生成されているタイマーと現在適用中の料金を確認する。
+function getOpeningSettings() {
+  const activeNumbers = Array.from(
+    document.querySelectorAll('#timers button.timerBtn[data-status]'),
+    btn => Number(btn.id.slice(3))
+  ).filter(Number.isSafeInteger).sort((a,b)=>a-b);
+  const chosenCount = Number(el('timerCount')?.value);
+  const chosenStart = Number(el('startNumber')?.value);
+  const warnings = [];
+  if (activeNumbers.length !== chosenCount ||
+      activeNumbers[0] !== chosenStart ||
+      (activeNumbers.length && activeNumbers.at(-1) !== chosenStart+chosenCount-1)) {
+    warnings.push('選択中のタイマー数・開始番号と実際のタイマーが異なります。「個数確定」で反映してください。');
+  }
+  const priceUnsaved = durations.some(m => {
+    const input = el('price'+m);
+    return input && input.valueAsNumber !== getPrice(m);
+  });
+  if (priceUnsaved) warnings.push('料金設定に未保存の変更があります。「料金を保存」で反映してください。');
+  const goodsRows = el('goodsRows');
+  if (goodsRows) {
+    const draft = Array.from(goodsRows.querySelectorAll('.goodsSettingRow'),row=>({
+      id:row.dataset.productId,
+      name:row.querySelector('.goodsName').value.trim(),
+      price:row.querySelector('.goodsPrice').valueAsNumber
+    }));
+    const current = goodsProducts.map(p=>({id:p.id,name:p.name,price:p.price}));
+    if (JSON.stringify(draft)!==JSON.stringify(current)) {
+      warnings.push('グッズ設定に未保存の変更があります。「グッズ設定を保存」で反映してください。');
+    }
+  }
+  return {
+    device:DEVICE_NAME,
+    mode:el('playMode')?.value==='bubble'?'バブル':'ふわふわ',
+    count:activeNumbers.length,
+    range:activeNumbers.length ? activeNumbers[0]+'番〜'+activeNumbers.at(-1)+'番' : '未設定',
+    prices:durations.map(m=>({label:m+'分',amount:getPrice(m)})),
+    goods:goodsProducts.map(p=>({name:p.name,amount:p.price})),
+    warnings
+  };
+}
+
+function showOpeningCheck() {
+  if (el('openingCheckDialog')) return;
+  const settings = getOpeningSettings();
+  const dialog = document.createElement('dialog');
+  dialog.id = 'openingCheckDialog';
+  dialog.setAttribute('aria-labelledby','openingCheckHeading');
+
+  const heading = document.createElement('h2');
+  heading.id = 'openingCheckHeading';
+  heading.textContent = '営業開始前の確認';
+  dialog.appendChild(heading);
+
+  const rows = document.createElement('div');
+  rows.className = 'openingCheckRows';
+  const addRow = (label,value) => {
+    const row = document.createElement('div');
+    row.className = 'openingCheckRow';
+    const left = document.createElement('span');
+    const right = document.createElement('strong');
+    left.textContent = label;
+    right.textContent = value;
+    row.append(left,right);
+    rows.appendChild(row);
+  };
+  addRow('端末名',settings.device);
+  addRow('モード',settings.mode);
+  addRow('タイマー数',settings.count+'個');
+  addRow('番号',settings.range);
+  for (const price of settings.prices) addRow(price.label,yen(price.amount));
+  for (const goods of settings.goods) addRow(goods.name,yen(goods.amount));
+  dialog.appendChild(rows);
+
+  const note = document.createElement('p');
+  note.textContent = '現在適用中の設定です。変更する場合は閉じて設定を保存してください。';
+  note.style.fontSize = '14px';
+  dialog.appendChild(note);
+  if (settings.warnings.length) {
+    const warning = document.createElement('div');
+    warning.className = 'openingCheckWarnings';
+    for (const message of settings.warnings) {
+      const line = document.createElement('p');
+      line.textContent = message;
+      warning.appendChild(line);
+    }
+    dialog.appendChild(warning);
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'openingCheckActions';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = '閉じる';
+  close.onclick = ()=>dialog.close();
+  const confirmButton = document.createElement('button');
+  confirmButton.id = 'openingCheckConfirm';
+  confirmButton.type = 'button';
+  confirmButton.textContent = '確認して営業開始';
+  confirmButton.disabled = settings.count===0 || settings.warnings.length>0;
+  confirmButton.onclick = () => {
+    // 確認後に変更が生じた場合は、再度ポップアップで確認する。
+    const latest = getOpeningSettings();
+    if (JSON.stringify(latest)!==JSON.stringify(settings)) {
+      dialog.close();
+      dialog.remove();
+      showOpeningCheck();
+      return;
+    }
+    setText('openingCheckStatus','営業開始の設定を確認しました');
+    dialog.close();
+  };
+  if (confirmButton.disabled) confirmButton.style.opacity = '.5';
+  actions.append(close,confirmButton);
+  dialog.appendChild(actions);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.appendChild(dialog);
+  dialog.showModal();
 }
 
 // 営業終了時の端末内集計を責任者呼び出し用Discordへ報告する。
@@ -1977,6 +2112,9 @@ window.addEventListener('load', () => {
   loadTimerStates();
   setupPriceForm();
   setupGoodsForm();
+  // 設定変更後は営業開始時の確認表示を解除。
+  el('controls').addEventListener('input',()=>setText('openingCheckStatus',''));
+  el('controls').addEventListener('change',()=>setText('openingCheckStatus',''));
   setInterval(ensureCurrentDate,30000);
 
   const count = localStorage.getItem('timerCount');
@@ -2029,7 +2167,7 @@ Object.assign(window,{
 
   notifyYen10000,notifyOwner,notifyChange,changeDeviceName,
 
-  savePlayMode,callNumber,flushOfflineQueue,sendClosingReport
+  savePlayMode,callNumber,flushOfflineQueue,sendClosingReport,showOpeningCheck
 
 });
 
