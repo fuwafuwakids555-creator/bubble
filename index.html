@@ -237,7 +237,7 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 <h2 id="deviceLabel"></h2>
 
 <div id="networkStatus">確認中</div>
-<small style="display:inline-block;margin:4px;color:#666">アプリ版：2027-01-01（ボタン表示修正版）</small>
+<small style="display:inline-block;margin:4px;color:#666">アプリ版：2027-01-01（事業部指定時一万円札通知なし）</small>
 
 <div id="controls">
 
@@ -287,7 +287,6 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
   <span>呼出し・両替：</span>
   <label><input type="checkbox" id="deptFujitani">藤谷事業部</label>
   <label><input type="checkbox" id="deptYuzugaki">柚垣事業部</label>
- 
 </div>
 <div id="operationButtons">
   <button id="openingCheckBtn" type="button" onclick="showOpeningCheck()">営業開始</button>
@@ -1141,6 +1140,7 @@ function getOpeningSettings() {
   }
   return {
     device:DEVICE_NAME,
+    ...(getCallDepartment()?{callDepartment:getCallDepartment()}:{}),
     mode:el('playMode')?.value==='bubble'?'バブル':'ふわふわ',
     count:activeNumbers.length,
     range:activeNumbers.length ? activeNumbers[0]+'番〜'+activeNumbers.at(-1)+'番' : '未設定',
@@ -1274,7 +1274,8 @@ async function notifyOpeningReport(day,settings,record){
   const details=["モード："+settings.mode,"タイマー："+settings.count+"個（"+settings.range+"）",
     ...settings.prices.map(p=>p.label+"："+yen(p.amount)),...settings.goods.map(p=>p.name+"："+yen(p.amount))];
   const data={type:"owner_call",ts:Date.now(),device:settings.device,page:"ふわふわタイマー（営業開始）",
-    message:openingNoticeMessage(day,record,details),reportKind:"opening_float",reportDate:day,reportSignature:signature,eventId:newEventId()};
+    message:openingNoticeMessage(day,record,details),reportKind:"opening_float",reportDate:day,reportSignature:signature,eventId:newEventId(),
+    callDepartment:settings.callDepartment || ""};
   const result=await sendToSheet(data);
   localStorage.setItem(key+":notice",signature);
   return result==="queued"?"営業開始報告を未送信に保存しました。オンライン時に送信してください。"
@@ -1309,6 +1310,7 @@ function showOpeningCheck() {
   };
   addRow('営業日',openingDay);
   addRow('端末名',settings.device);
+  if(settings.callDepartment) addRow('営業開始の通知先','従来の通知先 ＋ '+callDepartmentLabel(settings.callDepartment));
   addRow('モード',settings.mode);
   addRow('タイマー数',settings.count+'個');
   addRow('番号',settings.range);
@@ -1555,7 +1557,7 @@ function notifyButton(id,label,type,message) {
     type,ts:Date.now(),device:DEVICE_NAME,
 
     page:'ふわふわタイマー',message,
-    ...((type==='owner_call' || type==='change_call') ? {callDepartment:getCallDepartment()} : {})
+    ...((type==='owner_call' || type==='change_call' || type==='yen10000') ? {callDepartment:getCallDepartment()} : {})
 
   });
 
@@ -3169,3 +3171,6 @@ Object.assign(window,{
 </body>
 
 </html>
+
+
+
