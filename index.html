@@ -231,7 +231,7 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 <h2 id="deviceLabel"></h2>
 
 <div id="networkStatus">確認中</div>
-<small style="display:inline-block;margin:4px;color:#666">アプリ版：2026-12-31（営業開始Discord通知）</small>
+<small style="display:inline-block;margin:4px;color:#666">アプリ版：2026-12-31（営業開始通知）</small>
 
 <div id="controls">
 
@@ -1234,7 +1234,7 @@ async function notifyOpeningReport(day,settings,record){
   const result=await sendToSheet(data);
   localStorage.setItem(key+":notice",signature);
   return result==="queued"?"営業開始報告を未送信に保存しました。オンライン時に送信してください。"
-    :"営業開始報告の送信処理が完了しました。Discordへの到着をご確認ください。";
+    :"営業開始報告の送信処理が完了しました。";
 }
 
 function showOpeningCheck() {
