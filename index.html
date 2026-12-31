@@ -180,6 +180,9 @@ button.timerBtn.goodsBtn {
 }
 button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {background:#168347}
 .goodsBtnPrice{display:block;font-size:clamp(12px,1.6vw,18px);margin-top:3px}
+.goodsCount{font-weight:bold;font-size:clamp(16px,2.5vw,24px);line-height:1.3;margin:5px 0;color:#222}
+.goodsCancelBtn{width:100%;min-height:38px;padding:6px 2px;border:0;border-radius:10px;background:#b00020;color:#fff;font-weight:bold;font-size:clamp(11px,1.7vw,16px);cursor:pointer;touch-action:manipulation;overflow-wrap:anywhere}
+.goodsCancelBtn:disabled{background:#dedede;color:#777;cursor:default}
 #goodsRows{display:grid;gap:8px;margin:8px 0}
 .goodsSettingRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .goodsSettingRow input{font-size:16px;max-width:100%;box-sizing:border-box}
@@ -327,7 +330,7 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 
 <script>
 
-// 更新日：2026-12-31（商品別グッズ販売・集計を追加）
+// 更新日：2026-12-31（商品別販売数表示・1個ずつキャンセル・操作日集計・重複防止）
 
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyT3SeO06Z5fpoZWbBZPmLrbEO88n7Dlx6vDhwwqJ5ZBIO-x7xSFAWKVXp88y6e_8d_aA/exec';
 
@@ -449,6 +452,9 @@ const defaultGoods = [
 const savedGoods = readStored(GOODS_STORAGE_KEY, defaultGoods);
 let goodsProducts = Array.isArray(savedGoods) ? savedGoods : defaultGoods;
 let goodsSales = [];
+// 今日の販売時点の価格を1個ずつ記録する。価格を編集しても取り消し金額は変わらない。
+let goodsSaleUnits = [];
+const goodsDisplayRefs = new Map();
 
 function newGoodsId() {
   return 'goods_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,12);
@@ -512,6 +518,7 @@ function setupGoodsForm() {
 function renderGoodsButtons() {
   const container = el('timers');
   for (const node of container.querySelectorAll('.goodsTile')) node.remove();
+  goodsDisplayRefs.clear();
   const fragment = document.createDocumentFragment();
   for (const product of goodsProducts) {
     const tile = document.createElement('div');
@@ -532,9 +539,37 @@ function renderGoodsButtons() {
       }
     };
     tile.appendChild(button);
+
+    const count = document.createElement('div');
+    count.className = 'goodsCount';
+    count.setAttribute('aria-live','polite');
+    tile.appendChild(count);
+
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'goodsCancelBtn';
+    cancel.textContent = 'キャンセル';
+    cancel.setAttribute('aria-label', product.name + 'を1個キャンセル');
+    cancel.onclick = () => cancelGoodsSale(product.id);
+    tile.appendChild(cancel);
+    goodsDisplayRefs.set(product.id,{count,cancel});
     fragment.appendChild(tile);
   }
   container.prepend(fragment);
+  updateGoodsButtonCounts();
+}
+
+function goodsCountFor(id) {
+  return goodsSales.filter(item => item.id === id)
+    .reduce((sum,item) => sum + (Number(item.qty)||0),0);
+}
+
+function updateGoodsButtonCounts() {
+  for (const [id,refs] of goodsDisplayRefs) {
+    const n = goodsCountFor(id);
+    refs.count.textContent = n + '個';
+    refs.cancel.disabled = n <= 0;
+  }
 }
 
 function recordGoodsSale(id) {
@@ -542,6 +577,7 @@ function recordGoodsSale(id) {
   if (!product) return false;
   ensureCurrentDate();
   const ts = Date.now();
+  const eventId = newEventId();
   // 名前を変更しても、その時点の商品名・売上額は別の履歴として残す。
   const previous = goodsSales.find(item => item.id === id && item.name === product.name);
   if (previous) {
@@ -550,11 +586,72 @@ function recordGoodsSale(id) {
   } else {
     goodsSales.push({id,name:product.name,qty:1,revenue:product.price});
   }
+  goodsSaleUnits.push({id,name:product.name,price:product.price,eventId});
   syncTodayToDailyStats();
   updateCountersDisplay();
   sendToSheet({
-    type:'sale',ts,device:DEVICE_NAME,
+    type:'sale',ts,device:DEVICE_NAME,eventId,
     key:id,name:product.name,unitPrice:product.price,qty:1,subtotal:product.price
+  });
+  return true;
+}
+
+// 最後に販売した未取消の1個を戻す。元の商品の販売数・売上額を減算する。
+// GASには同じ商品名・商品ID、数量-1、販売時の単価、負の売上額を送信。
+function cancelGoodsSale(id) {
+  ensureCurrentDate();
+  if (goodsCountFor(id) <= 0) return false;
+
+  let index = -1;
+  for (let i=goodsSaleUnits.length-1;i>=0;i--) {
+    if (goodsSaleUnits[i].id === id) { index=i; break; }
+  }
+  let unit;
+  let item;
+  if (index >= 0) {
+    unit = goodsSaleUnits[index];
+    item = goodsSales.find(row => row.id === id && row.name === unit.name);
+  } else {
+    // 旧バージョンには個別販売価格の履歴がない。最後の1個なら残存売上額が確定値。
+    const legacy = goodsSales.filter(row => row.id === id && Number(row.qty)>0);
+    if (legacy.length !== 1) {
+      alert('更新前の商品の販売名・価格を確認できません。責任者に確認してください。');
+      return false;
+    }
+    item = legacy[0];
+    let amount;
+    if (Number(item.qty) === 1) {
+      amount = Number(item.revenue);
+    } else {
+      // 古い集計だけでは単価を断定できないので、実際の販売時の金額を入力する。
+      const value = prompt('更新前の販売には個別の価格履歴がありません。\n今回キャンセルする1個の実際の販売金額（円）を入力してください。');
+      if (value === null) return false;
+      if (!/^\d+$/.test(value.trim())) {
+        alert('正しい販売金額（0以上の整数）を入力してください。');
+        return false;
+      }
+      amount = Number(value);
+    }
+    unit = {id,name:item.name,price:amount};
+  }
+
+  const amount = Number(unit.price);
+  if (!item || Number(item.qty) <= 0 ||
+      !Number.isSafeInteger(amount) || amount < 0 || amount > Number(item.revenue) ||
+      (Number(item.qty) === 1 && amount !== Number(item.revenue))) {
+    alert('販売履歴と取消金額が一致しません。責任者に確認してください。');
+    return false;
+  }
+
+  item.qty--;
+  item.revenue -= amount;
+  if (index >= 0) goodsSaleUnits.splice(index,1);
+  syncTodayToDailyStats();
+  updateCountersDisplay();
+  sendToSheet({
+    type:'sale',ts:Date.now(),device:DEVICE_NAME,eventId:newEventId(),
+    key:id,name:unit.name,unitPrice:amount,qty:-1,subtotal:-amount,
+    cancelOf:unit.eventId || ''
   });
   return true;
 }
@@ -813,6 +910,7 @@ function loadTodayCountersFromDailyStats() {
 
   revenue = Object.fromEntries(durations.map(m => [m, storedRevenue(d,m)]));
   goodsSales = storedGoods(d).map(item => ({...item}));
+  goodsSaleUnits = Array.isArray(d.goodsSaleUnits) ? d.goodsSaleUnits.map(item=>({...item})) : [];
   press10 = d.press10 || 0;
 
   press20 = d.press20 || 0;
@@ -844,7 +942,8 @@ function syncTodayToDailyStats() {
     refundTotal,
 
     yen10000:yen10000Count,
-    goodsSales:goodsSales.map(item => ({...item}))
+    goodsSales:goodsSales.map(item => ({...item})),
+    goodsSaleUnits:goodsSaleUnits.map(item=>({...item}))
 
   };
 
@@ -880,6 +979,7 @@ function updateCountersDisplay() {
 
   setText('refund500Fee','-'+yen(refundTotal));
   displayGoodsSummary('goodsTodaySummary',goodsSales,true);
+  updateGoodsButtonCounts();
 
   setText('feeTotal',yen(
 
@@ -1773,6 +1873,7 @@ window.addEventListener('load', () => {
   loadTimerStates();
   setupPriceForm();
   setupGoodsForm();
+  setInterval(ensureCurrentDate,30000);
 
   const count = localStorage.getItem('timerCount');
 
