@@ -14,6 +14,7 @@
 
 <meta name="theme-color" content="#111111">
 
+
 <style>
 
 h1{font-size:26px;margin-bottom:6px}
@@ -136,7 +137,6 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
-
 <style>
 /* ボタン表示修正：2026-10-10 */
 button {
@@ -220,7 +220,6 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 .goodsSettingRow .goodsPrice{width:6em}
 #goodsForm button{font-size:16px;padding:5px 9px}
 </style>
-
 </head>
 
 <body>
@@ -238,7 +237,7 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 <h2 id="deviceLabel"></h2>
 
 <div id="networkStatus">確認中</div>
-<small style="display:inline-block;margin:4px;color:#666">アプリ版：2027-01-01（事業部別呼出し）</small>
+<small style="display:inline-block;margin:4px;color:#666">アプリ版：2027-01-01（ボタン表示修正版）</small>
 
 <div id="controls">
 
@@ -288,7 +287,7 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
   <span>呼出し・両替：</span>
   <label><input type="checkbox" id="deptFujitani">藤谷事業部</label>
   <label><input type="checkbox" id="deptYuzugaki">柚垣事業部</label>
- 
+  <span id="departmentStatus" class="departmentStatus" role="status">指定なし＝従来の通知先</span>
 </div>
 <div id="operationButtons">
   <button id="openingCheckBtn" type="button" onclick="showOpeningCheck()">営業開始</button>
@@ -330,6 +329,7 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 <div id="summary">
 
 <h2>今日の履歴と売上</h2>
+
 
 <p>10分：<span id="count10">0回</span>（売上：<span id="fee10">0円</span>）</p>
 
@@ -407,10 +407,10 @@ function callDepartmentLabel(value=getCallDepartment()){
 }
 function refreshCallDepartment(){
   const a=document.getElementById("deptFujitani"),b=document.getElementById("deptYuzugaki"),status=document.getElementById("departmentStatus");
-  if(!a || !b || !status)return;
+  if(!a || !b)return;
   const value=getCallDepartment();
   a.checked=value==="fujitani";b.checked=value==="yuzugaki";
-  status.textContent=value?"通知先："+callDepartmentLabel(value):"指定なし＝従来の通知先";
+  if(status) status.textContent=value?"通知先："+callDepartmentLabel(value):"指定なし＝従来の通知先";
 }
 function setupCallDepartment(){
   const a=document.getElementById("deptFujitani"),b=document.getElementById("deptYuzugaki");
@@ -1606,108 +1606,106 @@ function notifyOwner() {
     <p>呼び出し理由を選択してください（複数可）</p>
     ${['クレーム対応','機材トラブル','スタッフ交代ー休憩','緊急対応','問合せ','その他'].map(item => `<label style="display:flex;align-items:center;gap:12px;padding:10px;margin:6px 0;border:1px solid #aaa;border-radius:10px;font-size:20px;font-weight:bold"><input type="checkbox" value="${item}" style="width:25px;height:25px">${item}</label>`).join('')}
     <textarea id="ownerOther" hidden maxlength="200" placeholder="その他の理由を入力" style="box-sizing:border-box;width:100%;font-size:18px" rows="2"></textarea>
-
-<div style="display:flex;gap:10px;margin-top:14px">
-  <button type="button" id="ownerCancel" style="flex:1;padding:12px;font-size:18px">キャンセル</button>
-  <button type="button" id="ownerSend" disabled style="flex:1;padding:12px;font-size:18px;background:#673ab7;color:white;border-radius:8px">送信する</button>
-</div></form>`;
-
-document.body.appendChild(dialog);
-const selected = () => Array.from(dialog.querySelectorAll('input:checked'), input => input.value);
-const other = dialog.querySelector('#ownerOther');
-const send = dialog.querySelector('#ownerSend');
-const update = () => {
-const items = selected();
-other.hidden = !items.includes('その他');
-send.disabled = !items.length || (!other.hidden && !other.value.trim());
-};
-dialog.addEventListener('change', update);
-other.addEventListener('input', update);
-dialog.addEventListener('close', () => dialog.remove(), {once:true});
-dialog.querySelector('#ownerCancel').onclick = () => dialog.close();
-dialog.querySelector('form').onsubmit = event => event.preventDefault();
-send.onclick = () => {
-update();
-if (send.disabled || btn.disabled) return;
-const reasons = selected().map(item => item === 'その他' ? 'その他：'+other.value.trim() : item);
-send.disabled = true;
-dialog.close();
-notifyButton('ownerCallBtn','責任者<br>呼び出し','owner_call','呼び出し理由：'+reasons.join('、'));
-};
-dialog.showModal();
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button type="button" id="ownerCancel" style="flex:1;padding:12px;font-size:18px">キャンセル</button>
+      <button type="button" id="ownerSend" disabled style="flex:1;padding:12px;font-size:18px;background:#673ab7;color:white;border-radius:8px">送信する</button>
+    </div></form>`;
+  document.body.appendChild(dialog);
+  const selected = () => Array.from(dialog.querySelectorAll('input:checked'), input => input.value);
+  const other = dialog.querySelector('#ownerOther');
+  const send = dialog.querySelector('#ownerSend');
+  const update = () => {
+    const items = selected();
+    other.hidden = !items.includes('その他');
+    send.disabled = !items.length || (!other.hidden && !other.value.trim());
+  };
+  dialog.addEventListener('change', update);
+  other.addEventListener('input', update);
+  dialog.addEventListener('close', () => dialog.remove(), {once:true});
+  dialog.querySelector('#ownerCancel').onclick = () => dialog.close();
+  dialog.querySelector('form').onsubmit = event => event.preventDefault();
+  send.onclick = () => {
+    update();
+    if (send.disabled || btn.disabled) return;
+    const reasons = selected().map(item => item === 'その他' ? 'その他：'+other.value.trim() : item);
+    send.disabled = true;
+    dialog.close();
+    notifyButton('ownerCallBtn','責任者<br>呼び出し','owner_call','呼び出し理由：'+reasons.join('、'));
+  };
+  dialog.showModal();
 }
 
 function notifyChange() {
-const btn = el('changeCallBtn');
-if (!btn || btn.disabled || el('changeDialog')) return;
-const dialog = document.createElement('dialog');
-dialog.id = 'changeDialog';
-dialog.style.cssText = 'width:min(88vw,420px);box-sizing:border-box;border:2px solid #00897b;border-radius:16px;padding:20px;color:#111;background:white';
-dialog.innerHTML = <form method="dialog">
+  const btn = el('changeCallBtn');
+  if (!btn || btn.disabled || el('changeDialog')) return;
+  const dialog = document.createElement('dialog');
+  dialog.id = 'changeDialog';
+  dialog.style.cssText = 'width:min(88vw,420px);box-sizing:border-box;border:2px solid #00897b;border-radius:16px;padding:20px;color:#111;background:white';
+  dialog.innerHTML = `<form method="dialog">
     <h2 style="margin-top:0">両替依頼</h2>
     <p>通知先：<strong>${callDepartmentLabel()}</strong></p>
     <p>必要な硬貨・紙幣を選択してください（複数可）</p>
-    ${['100円玉','500円玉','1,000円札'].map(item => <label style="display:flex;align-items:center;gap:12px;padding:15px;margin:8px 0;border:1px solid #aaa;border-radius:10px;font-size:24px;font-weight:bold"><input type="checkbox" value="${item}" style="width:25px;height:25px">${item}</label>).join('')}
+    ${['100円玉','500円玉','1,000円札'].map(item => `<label style="display:flex;align-items:center;gap:12px;padding:15px;margin:8px 0;border:1px solid #aaa;border-radius:10px;font-size:24px;font-weight:bold"><input type="checkbox" value="${item}" style="width:25px;height:25px">${item}</label>`).join('')}
     <div style="display:flex;gap:10px;margin-top:18px">
       <button type="button" id="changeCancel" style="flex:1;padding:12px;font-size:18px">キャンセル</button>
       <button type="button" id="changeSend" disabled style="flex:1;padding:12px;font-size:18px;background:#00897b;color:white;border-radius:8px">送信する</button>
-    </div></form>;
-document.body.appendChild(dialog);
-const selected = () => Array.from(dialog.querySelectorAll('input:checked'), input => input.value);
-const send = dialog.querySelector('#changeSend');
-dialog.addEventListener('change', () => { send.disabled = !selected().length; });
-dialog.addEventListener('close', () => dialog.remove(), {once:true});
-dialog.querySelector('#changeCancel').onclick = () => dialog.close();
-dialog.querySelector('form').onsubmit = event => event.preventDefault();
-send.onclick = () => {
-const items = selected();
-if (!items.length || btn.disabled) return;
-send.disabled = true;
-dialog.close();
-notifyButton('changeCallBtn','両替','change_call','必要な両替：'+items.join('、'));
-};
-dialog.showModal();
+    </div></form>`;
+  document.body.appendChild(dialog);
+  const selected = () => Array.from(dialog.querySelectorAll('input:checked'), input => input.value);
+  const send = dialog.querySelector('#changeSend');
+  dialog.addEventListener('change', () => { send.disabled = !selected().length; });
+  dialog.addEventListener('close', () => dialog.remove(), {once:true});
+  dialog.querySelector('#changeCancel').onclick = () => dialog.close();
+  dialog.querySelector('form').onsubmit = event => event.preventDefault();
+  send.onclick = () => {
+    const items = selected();
+    if (!items.length || btn.disabled) return;
+    send.disabled = true;
+    dialog.close();
+    notifyButton('changeCallBtn','両替','change_call','必要な両替：'+items.join('、'));
+  };
+  dialog.showModal();
 }
 
 function isStillFinished(num,token) {
 
-const btn = el('btn'+num);
+  const btn = el('btn'+num);
 
-const state = timerStates[num];
+  const state = timerStates[num];
 
-return btn && state && state.status === 'finished'
+  return btn && state && state.status === 'finished'
 
-&& btn.getAttribute('data-status') === 'finished'
+    && btn.getAttribute('data-status') === 'finished'
 
-&& activeCallToken[num] === token;
+    && activeCallToken[num] === token;
 
 }
 
 function stopCurrentAudioIfNum(num) {
 
-if (currentTask && currentTask.num === num && currentAudio) {
+  if (currentTask && currentTask.num === num && currentAudio) {
 
-try {
+    try {
 
-  currentAudio.pause();
+      currentAudio.pause();
 
-  currentAudio.currentTime = 0;
+      currentAudio.currentTime = 0;
 
-} catch (_) {}
+    } catch (_) {}
 
-if (currentFinish) currentFinish();
+    if (currentFinish) currentFinish();
 
-}
+  }
 
 }
 
 function enqueueAudioTask(task) {
 
-audioQueue.push(task);
+  audioQueue.push(task);
 
-updateCallButtonStates();
+  updateCallButtonStates();
 
-runAudioQueue();
+  runAudioQueue();
 
 }
 
@@ -1715,43 +1713,43 @@ let runAudioQueue;
 
 function updateCallButtonStates() {
 
-document.querySelectorAll('.callBtn').forEach(btn => {
+  document.querySelectorAll('.callBtn').forEach(btn => {
 
-btn.classList.remove('callBtnQueued','callBtnPlaying');
+    btn.classList.remove('callBtnQueued','callBtnPlaying');
 
-btn.disabled = false;
+    btn.disabled = false;
 
-btn.textContent = '🔊 呼び出し';
+    btn.textContent = '🔊 呼び出し';
 
-});
+  });
 
-if (currentTask && currentTask.manual && currentTask.callBtn) {
+  if (currentTask && currentTask.manual && currentTask.callBtn) {
 
-currentTask.callBtn.classList.add('callBtnPlaying');
+    currentTask.callBtn.classList.add('callBtnPlaying');
 
-currentTask.callBtn.disabled = true;
+    currentTask.callBtn.disabled = true;
 
-currentTask.callBtn.textContent = '▶ 再生中';
+    currentTask.callBtn.textContent = '▶ 再生中';
 
-}
+  }
 
-audioQueue.filter(t => t.manual && t.callBtn).forEach((t,i) => {
+  audioQueue.filter(t => t.manual && t.callBtn).forEach((t,i) => {
 
-t.callBtn.classList.add('callBtnQueued');
+    t.callBtn.classList.add('callBtnQueued');
 
-t.callBtn.textContent = '待機中 '+(i+1);
+    t.callBtn.textContent = '待機中 '+(i+1);
 
-});
+  });
 
 }
 
 function messageFilesForMode() {
 
-return el('playMode').value === 'bubble'
+  return el('playMode').value === 'bubble'
 
-? ['bubble.wav','バブル.wav']
+    ? ['bubble.wav','バブル.wav']
 
-: ['fuwafuwa.wav','ふわふわ.wav'];
+    : ['fuwafuwa.wav','ふわふわ.wav'];
 
 }
 
@@ -1761,63 +1759,63 @@ let enqueueSecondEndCall;
 
 function callNumber(num,btn) {
 
-enqueueAudioTask({
+  enqueueAudioTask({
 
-num,token:'manual_'+Date.now(),manual:true,
+    num,token:'manual_'+Date.now(),manual:true,
 
-requireFinished:false,callBtn:btn,files:[`${num}.wav`]
+    requireFinished:false,callBtn:btn,files:[`${num}.wav`]
 
-});
+  });
 
 }
 
 function clearTimerHandles(num) {
 
-if (intervals[num]) clearInterval(intervals[num]);
+  if (intervals[num]) clearInterval(intervals[num]);
 
-if (afterIntervals[num]) clearInterval(afterIntervals[num]);
+  if (afterIntervals[num]) clearInterval(afterIntervals[num]);
 
-(timeoutHandles[num] || []).forEach(clearTimeout);
+  (timeoutHandles[num] || []).forEach(clearTimeout);
 
-intervals[num] = null;
+  intervals[num] = null;
 
-afterIntervals[num] = null;
+  afterIntervals[num] = null;
 
-timeoutHandles[num] = [];
+  timeoutHandles[num] = [];
 
 }
 
 function removeCallsForNumber(num) {
 
-activeCallToken[num] = null;
+  activeCallToken[num] = null;
 
-audioQueue = audioQueue.filter(t => t.num !== num);
+  audioQueue = audioQueue.filter(t => t.num !== num);
 
-stopCurrentAudioIfNum(num);
+  stopCurrentAudioIfNum(num);
 
-updateCallButtonStates();
+  updateCallButtonStates();
 
 }
 
 function scheduleSecondCall(num) {
 
-const state = timerStates[num];
+  const state = timerStates[num];
 
-if (!state || state.status !== 'finished' || state.secondCallDone) return;
+  if (!state || state.status !== 'finished' || state.secondCallDone) return;
 
-(timeoutHandles[num] || []).forEach(clearTimeout);
+  (timeoutHandles[num] || []).forEach(clearTimeout);
 
-const delay = Math.max(
+  const delay = Math.max(
 
-0,Number(state.finishedAt)+SECOND_CALL_DELAY_MS-Date.now()
+    0,Number(state.finishedAt)+SECOND_CALL_DELAY_MS-Date.now()
 
-);
+  );
 
-timeoutHandles[num] = [
+  timeoutHandles[num] = [
 
-setTimeout(() => processAutomaticCalls(num),delay)
+    setTimeout(() => processAutomaticCalls(num),delay)
 
-];
+  ];
 
 }
 
@@ -1825,554 +1823,554 @@ let processAutomaticCalls;
 
 function generateTimers() {
 
-Object.keys(intervals).forEach(k => clearInterval(intervals[k]));
+  Object.keys(intervals).forEach(k => clearInterval(intervals[k]));
 
-Object.keys(afterIntervals).forEach(k => clearInterval(afterIntervals[k]));
+  Object.keys(afterIntervals).forEach(k => clearInterval(afterIntervals[k]));
 
-Object.keys(timeoutHandles).forEach(k => {
+  Object.keys(timeoutHandles).forEach(k => {
 
-timeoutHandles[k].forEach(clearTimeout);
+    timeoutHandles[k].forEach(clearTimeout);
 
-});
+  });
 
-intervals = {};
+  intervals = {};
 
-afterIntervals = {};
+  afterIntervals = {};
 
-timeoutHandles = {};
+  timeoutHandles = {};
 
-activeCallToken = {};
+  activeCallToken = {};
 
-audioQueue = [];
+  audioQueue = [];
 
-if (currentAudio) {
+  if (currentAudio) {
 
-try {
+    try {
 
-  currentAudio.pause();
+      currentAudio.pause();
 
-  currentAudio.currentTime = 0;
+      currentAudio.currentTime = 0;
 
-} catch (_) {}
+    } catch (_) {}
 
-if (currentFinish) currentFinish();
+    if (currentFinish) currentFinish();
 
-}
+  }
 
-currentTask = null;
+  currentTask = null;
 
-audioPlaying = false;
+  audioPlaying = false;
 
-updateCallButtonStates();
+  updateCallButtonStates();
 
-const count = parseInt(el('timerCount').value,10) || 0;
+  const count = parseInt(el('timerCount').value,10) || 0;
 
-const start = parseInt(el('startNumber').value,10) || 1;
+  const start = parseInt(el('startNumber').value,10) || 1;
 
-localStorage.setItem('timerCount',String(count));
+  localStorage.setItem('timerCount',String(count));
 
-localStorage.setItem('startNumber',String(start));
+  localStorage.setItem('startNumber',String(start));
 
-const container = el('timers');
+  const container = el('timers');
 
-container.innerHTML = '';
-renderGoodsButtons();
+  container.innerHTML = '';
+  renderGoodsButtons();
 
-for (let i=0;i<count;i++) {
+  for (let i=0;i<count;i++) {
 
-const num = start+i;
+    const num = start+i;
 
-const div = document.createElement('div');
+    const div = document.createElement('div');
 
-div.className = 'timer';
+    div.className = 'timer';
 
-div.innerHTML = `
+    div.innerHTML = `
 
-  <button id="btn${num}" class="timerBtn waiting"
+      <button id="btn${num}" class="timerBtn waiting"
 
-    data-status="waiting"
+        data-status="waiting"
 
-    onclick="handleButton(${num})">${num}</button>
+        onclick="handleButton(${num})">${num}</button>
 
-  <button id="callBtn${num}" class="callBtn"
+      <button id="callBtn${num}" class="callBtn"
 
-    onclick="callNumber(${num},this)">🔊 呼び出し</button>
+        onclick="callNumber(${num},this)">🔊 呼び出し</button>
 
-  <div class="timeRow">
+      <div class="timeRow">
 
-    <label for="time${num}">時間:</label>
+        <label for="time${num}">時間:</label>
 
-    <select id="time${num}">
+        <select id="time${num}">
 
-      <option value="600" selected>10分</option>
+          <option value="600" selected>10分</option>
 
-      <option value="1200">20分</option>
+          <option value="1200">20分</option>
 
-      <option value="1800">30分</option>
+          <option value="1800">30分</option>
 
-    </select>
+        </select>
 
-  </div>
+      </div>
 
-  <p id="display${num}" class="displayText">未開始</p>`;
+      <p id="display${num}" class="displayText">未開始</p>`;
 
-container.appendChild(div);
+    container.appendChild(div);
 
-}
+  }
 
-const extras = [
+  const extras = [
 
-['refundBtn','refundBtn','refund500()',refundLabel(),''],
+    ['refundBtn','refundBtn','refund500()',refundLabel(),''],
 
-['yen10000Btn','yenBtn','notifyYen10000()','一万円札',''],
+    ['yen10000Btn','yenBtn','notifyYen10000()','一万円札',''],
 
-['changeCallBtn','changeBtn','notifyChange()','両替',''],
+    ['changeCallBtn','changeBtn','notifyChange()','両替',''],
 
-['ownerCallBtn','ownerBtn','notifyOwner()','責任者<br>呼び出し','']
+    ['ownerCallBtn','ownerBtn','notifyOwner()','責任者<br>呼び出し','']
 
-];
+  ];
 
-for (const [id,cls,action,label,caption] of extras) {
+  for (const [id,cls,action,label,caption] of extras) {
 
-const div = document.createElement('div');
+    const div = document.createElement('div');
 
-div.className = 'timer';
+    div.className = 'timer';
 
-div.innerHTML = `
+    div.innerHTML = `
 
-  <button id="${id}" class="timerBtn ${cls}"
+      <button id="${id}" class="timerBtn ${cls}"
 
-    onclick="${action}">${label}</button>
+        onclick="${action}">${label}</button>
 
-  <p class="displayText">${caption}</p>`;
+      <p class="displayText">${caption}</p>`;
 
-container.appendChild(div);
+    container.appendChild(div);
 
-}
+  }
 
-restoreVisibleTimers(start,count);
+  restoreVisibleTimers(start,count);
 
 }
 
 function handleButton(num) {
 
-const btn = el('btn'+num);
+  const btn = el('btn'+num);
 
-if (!btn) return;
+  if (!btn) return;
 
-const state = btn.getAttribute('data-status');
+  const state = btn.getAttribute('data-status');
 
-if (state === 'waiting') startTimer(num);
+  if (state === 'waiting') startTimer(num);
 
-else if (state === 'running') cancelTimer(num);
+  else if (state === 'running') cancelTimer(num);
 
-else if (state === 'finished') resetTimer(num);
+  else if (state === 'finished') resetTimer(num);
 
 }
 
 function startTimer(num) {
 
-const seconds = parseInt(el('time'+num).value,10) || 600;
+  const seconds = parseInt(el('time'+num).value,10) || 600;
 
-const minutes = seconds/60;
+  const minutes = seconds/60;
 
-const price = getPrice(minutes);
+  const price = getPrice(minutes);
 
-const startedAt = Date.now();
-ensureCurrentDate();
+  const startedAt = Date.now();
+  ensureCurrentDate();
 
-clearTimerHandles(num);
+  clearTimerHandles(num);
 
-removeCallsForNumber(num);
+  removeCallsForNumber(num);
 
-if (durations.includes(minutes)) revenue[minutes] += price;
-if (minutes === 10) press10++;
+  if (durations.includes(minutes)) revenue[minutes] += price;
+  if (minutes === 10) press10++;
 
-if (minutes === 20) press20++;
+  if (minutes === 20) press20++;
 
-if (minutes === 30) press30++;
+  if (minutes === 30) press30++;
 
-syncTodayToDailyStats();
+  syncTodayToDailyStats();
 
-updateCountersDisplay();
+  updateCountersDisplay();
 
-sendToSheet({
+  sendToSheet({
 
-type:'sale',ts:Date.now(),device:DEVICE_NAME,
+    type:'sale',ts:Date.now(),device:DEVICE_NAME,
 
-key:getItemKey(minutes),name:minutes+'分',
+    key:getItemKey(minutes),name:minutes+'分',
 
-unitPrice:price,qty:1,subtotal:price
+    unitPrice:price,qty:1,subtotal:price
 
-});
+  });
 
-const endAt = startedAt+seconds*1000;
+  const endAt = startedAt+seconds*1000;
 
-timerStates[num] = {
+  timerStates[num] = {
 
-status:'running',startedAt,endAt,chargedAmount:price,
+    status:'running',startedAt,endAt,chargedAmount:price,
 
-selectedValue:String(seconds),finishedAt:null,token:null,
+    selectedValue:String(seconds),finishedAt:null,token:null,
 
-firstCallDone:false,secondCallDone:false
+    firstCallDone:false,secondCallDone:false
 
-};
+  };
 
-saveTimerStates();
+  saveTimerStates();
 
-applyRunningState(num,endAt,String(seconds));
+  applyRunningState(num,endAt,String(seconds));
 
 }
 
 function applyRunningState(num,endAt,selectedValue) {
 
-const display = el('display'+num);
+  const display = el('display'+num);
 
-const btn = el('btn'+num);
+  const btn = el('btn'+num);
 
-const select = el('time'+num);
+  const select = el('time'+num);
 
-if (!display || !btn) return;
+  if (!display || !btn) return;
 
-if (select && selectedValue) select.value = selectedValue;
+  if (select && selectedValue) select.value = selectedValue;
 
-btn.className = 'timerBtn running';
+  btn.className = 'timerBtn running';
 
-btn.setAttribute('data-status','running');
+  btn.setAttribute('data-status','running');
 
-display.style.color = 'black';
+  display.style.color = 'black';
 
-display.classList.remove('displayUp');
+  display.classList.remove('displayUp');
 
-if (intervals[num]) clearInterval(intervals[num]);
+  if (intervals[num]) clearInterval(intervals[num]);
 
-const tick = () => {
+  const tick = () => {
 
-const remain = Math.ceil((Number(endAt)-Date.now())/1000);
+    const remain = Math.ceil((Number(endAt)-Date.now())/1000);
 
-if (remain > 0) {
+    if (remain > 0) {
 
-  display.textContent = formatTime(remain);
+      display.textContent = formatTime(remain);
 
-  display.classList.toggle('blink',remain <= 30);
+      display.classList.toggle('blink',remain <= 30);
 
-  return;
+      return;
 
-}
+    }
 
-finishTimer(num,{
+    finishTimer(num,{
 
-  finishedAt:Number(endAt),processCalls:true
+      finishedAt:Number(endAt),processCalls:true
 
-});
+    });
 
-};
+  };
 
-intervals[num] = setInterval(tick,1000);
+  intervals[num] = setInterval(tick,1000);
 
-tick();
+  tick();
 
 }
 
 function finishTimer(num,options={}) {
 
-const display = el('display'+num);
+  const display = el('display'+num);
 
-const btn = el('btn'+num);
+  const btn = el('btn'+num);
 
-if (!display || !btn) return;
+  if (!display || !btn) return;
 
-const old = timerStates[num] || {};
+  const old = timerStates[num] || {};
 
-const finishedAt = Number(options.finishedAt)
+  const finishedAt = Number(options.finishedAt)
 
-|| Number(old.endAt) || Date.now();
+    || Number(old.endAt) || Date.now();
 
-clearTimerHandles(num);
+  clearTimerHandles(num);
 
-display.textContent = '時間です！';
+  display.textContent = '時間です！';
 
-display.classList.remove('blink');
+  display.classList.remove('blink');
 
-display.style.color = 'red';
+  display.style.color = 'red';
 
-btn.className = 'timerBtn finished';
+  btn.className = 'timerBtn finished';
 
-btn.setAttribute('data-status','finished');
+  btn.setAttribute('data-status','finished');
 
-const token = old.token || Date.now()+''+num+''+Math.random();
+  const token = old.token || Date.now()+'_'+num+'_'+Math.random();
 
-activeCallToken[num] = token;
+  activeCallToken[num] = token;
 
-timerStates[num] = {
+  timerStates[num] = {
 
-...old,status:'finished',finishedAt,token,
+    ...old,status:'finished',finishedAt,token,
 
-firstCallDone:Boolean(old.firstCallDone),
+    firstCallDone:Boolean(old.firstCallDone),
 
-secondCallDone:Boolean(old.secondCallDone)
+    secondCallDone:Boolean(old.secondCallDone)
 
-};
+  };
 
-saveTimerStates();
+  saveTimerStates();
 
-startAfterCounter(num,finishedAt);
+  startAfterCounter(num,finishedAt);
 
-if (options.processCalls !== false) processAutomaticCalls(num);
+  if (options.processCalls !== false) processAutomaticCalls(num);
 
 }
 
 function startAfterCounter(num,finishedAt) {
 
-const display = el('display'+num);
+  const display = el('display'+num);
 
-if (!display) return;
+  if (!display) return;
 
-if (afterIntervals[num]) clearInterval(afterIntervals[num]);
+  if (afterIntervals[num]) clearInterval(afterIntervals[num]);
 
-const tick = () => {
+  const tick = () => {
 
-const seconds = Math.max(
+    const seconds = Math.max(
 
-  0,Math.floor((Date.now()-Number(finishedAt))/1000)
+      0,Math.floor((Date.now()-Number(finishedAt))/1000)
 
-);
+    );
 
-display.innerHTML = `終了後:<br>${formatTime(seconds)}`;
+    display.innerHTML = `終了後:<br>${formatTime(seconds)}`;
 
-display.classList.add('displayUp');
+    display.classList.add('displayUp');
 
-};
+  };
 
-tick();
+  tick();
 
-afterIntervals[num] = setInterval(tick,1000);
+  afterIntervals[num] = setInterval(tick,1000);
 
 }
 
 function restoreOneTimer(num) {
 
-const state = timerStates[num];
+  const state = timerStates[num];
 
-const btn = el('btn'+num);
+  const btn = el('btn'+num);
 
-if (!state || !btn) return;
+  if (!state || !btn) return;
 
-if (state.status === 'running') {
+  if (state.status === 'running') {
 
-if (Number(state.endAt) > Date.now()) {
+    if (Number(state.endAt) > Date.now()) {
 
-  applyRunningState(
+      applyRunningState(
 
-    num,Number(state.endAt),state.selectedValue || '600'
+        num,Number(state.endAt),state.selectedValue || '600'
 
-  );
+      );
 
-} else {
+    } else {
 
-  finishTimer(num,{
+      finishTimer(num,{
 
-    finishedAt:Number(state.endAt),processCalls:true
+        finishedAt:Number(state.endAt),processCalls:true
 
-  });
+      });
 
-}
+    }
 
-} else if (state.status === 'finished') {
+  } else if (state.status === 'finished') {
 
-btn.className = 'timerBtn finished';
+    btn.className = 'timerBtn finished';
 
-btn.setAttribute('data-status','finished');
+    btn.setAttribute('data-status','finished');
 
-if (!state.token) {
+    if (!state.token) {
 
-  state.token = Date.now()+'_'+num+'_'+Math.random();
+      state.token = Date.now()+'_'+num+'_'+Math.random();
 
-}
+    }
 
-activeCallToken[num] = state.token;
+    activeCallToken[num] = state.token;
 
-saveTimerStates();
+    saveTimerStates();
 
-el('display'+num).style.color = 'red';
+    el('display'+num).style.color = 'red';
 
-startAfterCounter(num,Number(state.finishedAt || Date.now()));
+    startAfterCounter(num,Number(state.finishedAt || Date.now()));
 
-processAutomaticCalls(num);
+    processAutomaticCalls(num);
 
-}
+  }
 
 }
 
 function restoreVisibleTimers(start,count) {
 
-for (let i=0;i<count;i++) restoreOneTimer(start+i);
+  for (let i=0;i<count;i++) restoreOneTimer(start+i);
 
 }
 
 function reconcileAllTimers() {
 
-ensureCurrentDate();
+  ensureCurrentDate();
 
-Object.keys(timerStates).forEach(key => {
+  Object.keys(timerStates).forEach(key => {
 
-const num = Number(key);
+    const num = Number(key);
 
-if (Number.isFinite(num)) restoreOneTimer(num);
+    if (Number.isFinite(num)) restoreOneTimer(num);
 
-});
+  });
 
 }
 
 function resetTimer(num) {
 
-clearTimerHandles(num);
+  clearTimerHandles(num);
 
-removeCallsForNumber(num);
+  removeCallsForNumber(num);
 
-delete timerStates[num];
+  delete timerStates[num];
 
-saveTimerStates();
+  saveTimerStates();
 
-const btn = el('btn'+num);
+  const btn = el('btn'+num);
 
-const display = el('display'+num);
+  const display = el('display'+num);
 
-if (!btn || !display) return;
+  if (!btn || !display) return;
 
-btn.className = 'timerBtn waiting';
+  btn.className = 'timerBtn waiting';
 
-btn.setAttribute('data-status','waiting');
+  btn.setAttribute('data-status','waiting');
 
-display.textContent = '未開始';
+  display.textContent = '未開始';
 
-display.style.color = 'black';
+  display.style.color = 'black';
 
-display.classList.remove('blink','displayUp');
+  display.classList.remove('blink','displayUp');
 
-if (el('time'+num)) el('time'+num).value = '600';
+  if (el('time'+num)) el('time'+num).value = '600';
 
 }
 
 function cancelTimer(num) {
-const state = timerStates[num];
-if (!state || state.status !== 'running') return;
+  const state = timerStates[num];
+  if (!state || state.status !== 'running') return;
 
-// 停止ボタンを押した時点で2分以内かを判定する。
-const elapsed = Date.now() - Number(state.startedAt);
-const withinTwoMinutes = elapsed >= 0 && elapsed <= AUTO_REFUND_LIMIT_MS;
-const amount = state.chargedAmount;
-const autoRefund = withinTwoMinutes && Number.isSafeInteger(amount) && amount >= 0;
+  // 停止ボタンを押した時点で2分以内かを判定する。
+  const elapsed = Date.now() - Number(state.startedAt);
+  const withinTwoMinutes = elapsed >= 0 && elapsed <= AUTO_REFUND_LIMIT_MS;
+  const amount = state.chargedAmount;
+  const autoRefund = withinTwoMinutes && Number.isSafeInteger(amount) && amount >= 0;
 
-let message = ${num}番のタイマーをキャンセルしますか？;
-if (autoRefund) {
-message += \n${yen(amount)}の返金を自動で記録します。;
-} else if (withinTwoMinutes) {
-message += '\n受付時の料金を確認できません。金額を確認して別途返金処理してください。';
-} else {
-message += '\n開始から2分を過ぎているため、自動返金はありません。';
-}
+  let message = `${num}番のタイマーをキャンセルしますか？`;
+  if (autoRefund) {
+    message += `\n${yen(amount)}の返金を自動で記録します。`;
+  } else if (withinTwoMinutes) {
+    message += '\n受付時の料金を確認できません。金額を確認して別途返金処理してください。';
+  } else {
+    message += '\n開始から2分を過ぎているため、自動返金はありません。';
+  }
 
-if (autoRefund && !confirm(message)) return;
-if (withinTwoMinutes && !autoRefund) {
-alert("受付時の料金を確認できません。金額を確認して別途返金処理してください。");
-}
+  if (autoRefund && !confirm(message)) return;
+  if (withinTwoMinutes && !autoRefund) {
+    alert("受付時の料金を確認できません。金額を確認して別途返金処理してください。");
+  }
 
-resetTimer(num);
-ensureCurrentDate();
-cancelCount++;
+  resetTimer(num);
+  ensureCurrentDate();
+  cancelCount++;
 
-if (autoRefund) {
-recordRefund(amount);
-} else {
-syncTodayToDailyStats();
-updateCountersDisplay();
-}
+  if (autoRefund) {
+    recordRefund(amount);
+  } else {
+    syncTodayToDailyStats();
+    updateCountersDisplay();
+  }
 }
 
 function formatTime(seconds) {
 
-const s = Math.max(0,Number(seconds)||0);
+  const s = Math.max(0,Number(seconds)||0);
 
-return ${Math.floor(s/60)}分${Math.floor(s%60)}秒;
+  return `${Math.floor(s/60)}分${Math.floor(s%60)}秒`;
 
 }
 
 function changeDeviceName() {
 
-const name = prompt('端末名を入力してください',DEVICE_NAME);
+  const name = prompt('端末名を入力してください',DEVICE_NAME);
 
-if (!name) return;
+  if (!name) return;
 
-DEVICE_NAME = name;
+  DEVICE_NAME = name;
 
-localStorage.setItem('deviceName',name);
+  localStorage.setItem('deviceName',name);
 
-setText('deviceLabel','端末名：'+name);
-refreshCallDepartment();
+  setText('deviceLabel','端末名：'+name);
+  refreshCallDepartment();
 
-alert('端末名を変更しました\n\n'+name);
+  alert('端末名を変更しました\n\n'+name);
 
 }
 
 function savePlayMode() {
 
-localStorage.setItem('playMode',el('playMode').value);
+  localStorage.setItem('playMode',el('playMode').value);
 
 }
 
 window.addEventListener('load', () => {
 
-currentDateKey = getTodayKey();
+  currentDateKey = getTodayKey();
 
-loadDailyStats();
+  loadDailyStats();
 
-loadTimerStates();
-setupPriceForm();
-setupGoodsForm();
-// 設定変更後は営業開始時の確認表示を解除。
-el('controls').addEventListener('input',()=>setText('openingCheckStatus',''));
-el('controls').addEventListener('change',()=>setText('openingCheckStatus',''));
-setInterval(ensureCurrentDate,30000);
+  loadTimerStates();
+  setupPriceForm();
+  setupGoodsForm();
+  // 設定変更後は営業開始時の確認表示を解除。
+  el('controls').addEventListener('input',()=>setText('openingCheckStatus',''));
+  el('controls').addEventListener('change',()=>setText('openingCheckStatus',''));
+  setInterval(ensureCurrentDate,30000);
 
-const count = localStorage.getItem('timerCount');
+  const count = localStorage.getItem('timerCount');
 
-const start = localStorage.getItem('startNumber');
+  const start = localStorage.getItem('startNumber');
 
-if (count) el('timerCount').value = count;
+  if (count) el('timerCount').value = count;
 
-if (start) el('startNumber').value = start;
+  if (start) el('startNumber').value = start;
 
-loadTodayCountersFromDailyStats();
+  loadTodayCountersFromDailyStats();
 
-el('playMode').value = localStorage.getItem('playMode') || 'fuwafuwa';
+  el('playMode').value = localStorage.getItem('playMode') || 'fuwafuwa';
 
-setText('deviceLabel','端末名：'+DEVICE_NAME);
-setupCallDepartment();
+  setText('deviceLabel','端末名：'+DEVICE_NAME);
+  setupCallDepartment();
 
-generateTimers();
+  generateTimers();
 
-el('summaryDate').value = currentDateKey;
+  el('summaryDate').value = currentDateKey;
 
-updateDailySummaryView(currentDateKey);
+  updateDailySummaryView(currentDateKey);
 
-el('summaryDate').addEventListener('change', () => {
+  el('summaryDate').addEventListener('change', () => {
 
-updateDailySummaryView(el('summaryDate').value || currentDateKey);
+    updateDailySummaryView(el('summaryDate').value || currentDateKey);
 
-});
+  });
 
-updateNetworkStatus();
+  updateNetworkStatus();
 
-flushOfflineQueue(false);
+  flushOfflineQueue(false);
 
-reconcileAllTimers();
+  reconcileAllTimers();
 
 });
 
 document.addEventListener('visibilitychange', () => {
 
-if (!document.hidden) reconcileAllTimers();
+  if (!document.hidden) reconcileAllTimers();
 
 });
 
@@ -2382,11 +2380,11 @@ window.addEventListener('pageshow',reconcileAllTimers);
 
 Object.assign(window,{
 
-generateTimers,handleButton,showSales,hideSales,refund500,
+  generateTimers,handleButton,showSales,hideSales,refund500,
 
-notifyYen10000,notifyOwner,notifyChange,changeDeviceName,
+  notifyYen10000,notifyOwner,notifyChange,changeDeviceName,
 
-savePlayMode,callNumber,flushOfflineQueue,sendClosingReport,showOpeningCheck
+  savePlayMode,callNumber,flushOfflineQueue,sendClosingReport,showOpeningCheck
 
 });
 
