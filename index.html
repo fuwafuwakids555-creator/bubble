@@ -660,108 +660,97 @@ function saveOfflineQueue(queue) {
 
 }
 
+// 2026-12-31：未送信の二重送信防止。
+let offlineFlushRunning = false;
+
+function newEventId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'evt_' + Date.now().toString(36) + '_' +
+    Math.random().toString(36).slice(2) + '_' + Math.random().toString(36).slice(2);
+}
+
+function queueEvent(data) {
+  const q = getOfflineQueue();
+  if (!data.eventId || !q.some(item => item.eventId === data.eventId)) {
+    q.push(data);
+    saveOfflineQueue(q);
+  }
+}
+
 function sendToSheet(data) {
-
-  data._queuedAt = Date.now();
-
-  data._deviceSavedName = DEVICE_NAME;
+  // IDと元の日時は再送でも変更しない。
+  if (!data.eventId) data.eventId = newEventId();
+  if (!data._queuedAt) data._queuedAt = Date.now();
+  if (!data._deviceSavedName) data._deviceSavedName = DEVICE_NAME;
 
   if (!navigator.onLine) {
-
-    const q = getOfflineQueue();
-
-    q.push(data);
-
-    saveOfflineQueue(q);
-
+    queueEvent(data);
     return;
-
   }
 
   fetch(GAS_URL, {
-
     method:'POST',
-
     mode:'no-cors',
-
     headers:{'Content-Type':'text/plain;charset=utf-8'},
-
     body:JSON.stringify(data)
+  }).catch(() => queueEvent(data));
+}
 
-  }).catch(() => {
-
-    const q = getOfflineQueue();
-
-    q.push(data);
-
-    saveOfflineQueue(q);
-
-  });
-
+function queueIdentity(data) {
+  return data.eventId ? 'id:' + data.eventId : 'legacy:' + JSON.stringify(data);
 }
 
 function flushOfflineQueue(showMessage) {
-
   if (!navigator.onLine) {
-
     updateNetworkStatus();
-
-    if (showMessage) {
-
-      alert('オフライン中です。オンラインになってから送信します。');
-
-    }
-
+    if (showMessage) alert('オフライン中です。オンラインになってから送信します。');
     return;
-
+  }
+  if (offlineFlushRunning) {
+    if (showMessage) alert('未送信データを送信中です。少しお待ちください。');
+    return;
   }
 
   const q = getOfflineQueue();
-
   if (!q.length) {
-
     updateNetworkStatus();
-
     if (showMessage) alert('未送信データはありません');
-
     return;
+  }
 
+  offlineFlushRunning = true;
+  if (el('flushBtn')) el('flushBtn').disabled = true;
+  const sentCounts = new Map();
+  for (const data of q) {
+    const k = queueIdentity(data);
+    sentCounts.set(k,(sentCounts.get(k)||0)+1);
   }
 
   fetch(GAS_URL, {
-
     method:'POST',
-
     mode:'no-cors',
-
     headers:{'Content-Type':'text/plain;charset=utf-8'},
-
     body:JSON.stringify(q)
-
   }).then(() => {
-
-    localStorage.removeItem('offlineSendQueue');
-
-    updateNetworkStatus();
-
-    if (showMessage) {
-
-      alert(q.length + '件の未送信データを送信しました');
-
-    }
-
+    // 送信中に追加された新しいデータは削除しない。
+    const remaining = getOfflineQueue().filter(data => {
+      const k = queueIdentity(data);
+      const count = sentCounts.get(k)||0;
+      if (!count) return true;
+      sentCounts.set(k,count-1);
+      return false;
+    });
+    saveOfflineQueue(remaining);
+    if (showMessage) alert(q.length + '件の送信処理が完了しました');
   }).catch(() => {
-
+    if (showMessage) alert('送信に失敗しました。データは保存されています。');
+  }).finally(() => {
+    offlineFlushRunning = false;
+    if (el('flushBtn')) el('flushBtn').disabled = false;
     updateNetworkStatus();
-
-    if (showMessage) {
-
-      alert('送信に失敗しました。データは保存されています。');
-
-    }
-
   });
-
 }
 
 function updateNetworkStatus() {
