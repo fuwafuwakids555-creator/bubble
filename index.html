@@ -231,7 +231,7 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 <h2 id="deviceLabel"></h2>
 
 <div id="networkStatus">確認中</div>
-<small style="display:inline-block;margin:4px;color:#666">アプリ版：2026-12-31（営業開始釣銭登録）</small>
+<small style="display:inline-block;margin:4px;color:#666">アプリ版：2026-12-31（営業開始Discord通知）</small>
 
 <div id="controls">
 
@@ -1198,8 +1198,47 @@ function confirmOpeningFloat(fields,previous){
   return record;
 }
 
+
+// 営業開始通知は売上の登録ではなく、既存の責任者呼び出し通知経路を使う。
+let openingReportBusy=false;
+function openingNoticeMessage(day,record,details){
+  const lines=["✅【営業開始報告】","営業日："+day,
+    "開始時刻："+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit",hour12:false}),
+    openingFloatReportLine(record),"※釣銭は売上に含みません。"];
+  let message=lines.join("\n");
+  for(const detail of details){
+    if(message.length+detail.length+1>470){message+="\n（設定明細の一部は省略）";break;}
+    message+="\n"+detail;
+  }
+  return message;
+}
+function getLastOpeningNotice(key){
+  try{return localStorage.getItem(key+":notice")||"";}catch(e){return "";}
+}
+
+async function notifyOpeningReport(day,settings,record){
+  const signature=JSON.stringify([day,settings,record]);
+  const key=openingFloatKey(day,settings.device);
+  const queued=getOfflineQueue().filter(r=>r.reportKind==="opening_float" && r.reportDate===day && r.device===settings.device).pop();
+  if(queued && queued.reportSignature===signature){
+    if(navigator.onLine) flushOfflineQueue(false);
+    return "営業開始報告は未送信に保存済みです。";
+  }
+  if(getLastOpeningNotice(key)===signature && !confirm("同じ営業開始報告を送信処理済みです。再送しますか？")){
+    return "営業開始報告は送信処理済みです。";
+  }
+  const details=["モード："+settings.mode,"タイマー："+settings.count+"個（"+settings.range+"）",
+    ...settings.prices.map(p=>p.label+"："+yen(p.amount)),...settings.goods.map(p=>p.name+"："+yen(p.amount))];
+  const data={type:"owner_call",ts:Date.now(),device:settings.device,page:"ふわふわタイマー（営業開始）",
+    message:openingNoticeMessage(day,record,details),reportKind:"opening_float",reportDate:day,reportSignature:signature,eventId:newEventId()};
+  const result=await sendToSheet(data);
+  localStorage.setItem(key+":notice",signature);
+  return result==="queued"?"営業開始報告を未送信に保存しました。オンライン時に送信してください。"
+    :"営業開始報告の送信処理が完了しました。Discordへの到着をご確認ください。";
+}
+
 function showOpeningCheck() {
-  if (el('openingCheckDialog')) return;
+  if (openingReportBusy || el('openingCheckDialog')) return;
   const settings = getOpeningSettings();
   const openingDay = getTodayKey();
   const previousFloat = loadOpeningFloat(openingDay,settings.device);
@@ -1260,7 +1299,8 @@ function showOpeningCheck() {
   confirmButton.type = 'button';
   confirmButton.textContent = '確認して営業開始';
   confirmButton.disabled = settings.count===0 || settings.warnings.length>0;
-  confirmButton.onclick = () => {
+  confirmButton.onclick = async () => {
+    if(openingReportBusy) return;
     // 確認後に変更が生じた場合は、再度ポップアップで確認する。
     const latest = getOpeningSettings();
     if (getTodayKey()!==openingDay || JSON.stringify(latest)!==JSON.stringify(settings)) {
@@ -1273,9 +1313,21 @@ function showOpeningCheck() {
     if(!openingFloat) return;
     try{
       saveOpeningFloat(openingDay,settings.device,openingFloat);
-      setText('openingCheckStatus','営業開始の設定を確認しました。釣銭 '+yen(openingFloat.total)+' 登録済み');
-      dialog.close();
-    }catch(e){alert('釣銭の保存ができませんでした。責任者に連絡してください。');}
+    }catch(e){alert('釣銭の保存ができませんでした。責任者に連絡してください。');return;}
+    const button=el('openingCheckBtn');
+    openingReportBusy=true;confirmButton.disabled=true;
+    if(button)button.disabled=true;
+    const statusPrefix='釣銭 '+yen(openingFloat.total)+' 登録済み。';
+    setText('openingCheckStatus',statusPrefix+'営業開始報告の送信処理中です。');
+    dialog.close();
+    try{
+      setText('openingCheckStatus',statusPrefix+await notifyOpeningReport(openingDay,settings,openingFloat));
+    }catch(e){
+      setText('openingCheckStatus',statusPrefix+'営業開始通知の保存または送信を確認できません。責任者に連絡してください。');
+    }finally{
+      openingReportBusy=false;
+      if(button)button.disabled=false;
+    }
   };
   if (confirmButton.disabled) confirmButton.style.opacity = '.5';
   actions.append(close,confirmButton);
