@@ -31,13 +31,16 @@ h1{font-size:26px;margin-bottom:6px}
 
 #timerCount,#startNumber,#playMode{font-size:16px;padding:2px;width:90px}
 
-#createBtn,#salesBtn,#hideSalesBtn,#deviceBtn,#flushBtn{font-size:22px;padding:10px 18px;border-radius:10px;cursor:pointer;font-weight:bold;margin:8px 4px}
+#createBtn,#salesBtn,#hideSalesBtn,#deviceBtn,#flushBtn,#closingReportBtn{font-size:22px;padding:10px 18px;border-radius:10px;cursor:pointer;font-weight:bold;margin:8px 4px}
 
 #flushBtn{background:#2196f3;color:white}
 
 #salesBtn{background:#111;color:white}
 
 #hideSalesBtn{background:#666;color:white;display:none}
+#closingReportBtn{background:#155c39;color:white}
+#closingReportBtn:disabled{opacity:.6;cursor:default}
+#closingReportStatus{font-size:14px;font-weight:bold;margin:4px 8px;color:#155c39}
 
 #timers{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:15px;width:100%;margin-top:6px}
 
@@ -207,7 +210,7 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 <h2 id="deviceLabel"></h2>
 
 <div id="networkStatus">確認中</div>
-<small style="display:inline-block;margin:4px;color:#666">アプリ版：2026-12-20</small>
+<small style="display:inline-block;margin:4px;color:#666">アプリ版：2026-12-31（運営終了報告）</small>
 
 <div id="controls">
 
@@ -280,6 +283,9 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 <button id="salesBtn" onclick="showSales()">売上を見る</button>
 
 <button id="hideSalesBtn" onclick="hideSales()">売上を隠す</button>
+
+<button id="closingReportBtn" type="button" onclick="sendClosingReport()">運営終了</button>
+<div id="closingReportStatus" role="status" aria-live="polite"></div>
 
 <div id="summary">
 
@@ -784,15 +790,18 @@ function sendToSheet(data) {
 
   if (!navigator.onLine) {
     queueEvent(data);
-    return;
+    return Promise.resolve('queued');
   }
 
-  fetch(GAS_URL, {
+  return fetch(GAS_URL, {
     method:'POST',
     mode:'no-cors',
     headers:{'Content-Type':'text/plain;charset=utf-8'},
     body:JSON.stringify(data)
-  }).catch(() => queueEvent(data));
+  }).then(() => 'submitted').catch(() => {
+    queueEvent(data);
+    return 'queued';
+  });
 }
 
 function queueIdentity(data) {
@@ -1026,6 +1035,102 @@ function updateDailySummaryView(dateKey) {
   displayGoodsSummary('goodsDailySummary',storedGoods(d),dateKey===currentDateKey);
   setText('sumFeeTotal',yen(storedRevenue(d,10)+storedRevenue(d,20)+storedRevenue(d,30)+goodsRevenue(storedGoods(d))-storedRefund(d)));
 
+}
+
+// 営業終了時の端末内集計を責任者呼び出し用Discordへ報告する。
+// 売上の再計上・日別集計のリセット・タイマー停止は一切行わない。
+let closingReportInFlight = false;
+
+function makeClosingReport() {
+  ensureCurrentDate();
+  const goodsTotal = goodsRevenue(goodsSales);
+  const goodsCount = goodsSales.reduce((total,item)=>total+(Number(item.qty)||0),0);
+  const total = revenue[10]+revenue[20]+revenue[30]+goodsTotal-refundTotal;
+  const stats = {
+    date:currentDateKey,
+    device:DEVICE_NAME,
+    mode:el('playMode')?.value || 'fuwafuwa',
+    count10:press10,count20:press20,count30:press30,
+    revenue10:revenue[10],revenue20:revenue[20],revenue30:revenue[30],
+    goods:goodsSales.map(item=>({id:item.id,name:item.name,qty:item.qty,revenue:item.revenue})),
+    goodsTotal,goodsCount,refundTotal,refundCount:refund500Count,
+    cancelCount,yen10000Count,total
+  };
+  // 元の売上操作・通知が未送信キューに何件残っているかも報告。
+  const queue = getOfflineQueue();
+  const pendingSales = queue.filter(item=>item.type==='sale' &&
+    (item.device || item._deviceSavedName || '')===DEVICE_NAME).length;
+  const pendingAll = queue.length;
+  const lines = [
+    '📋【運営終了・端末売上報告】',
+    '営業日：'+stats.date,
+    '端末売上合計：'+yen(total),
+    'モード：'+(stats.mode==='bubble'?'バブル':'ふわふわ'),
+    '',
+    '10分：'+press10+'回 / '+yen(revenue[10]),
+    '20分：'+press20+'回 / '+yen(revenue[20]),
+    '30分：'+press30+'回 / '+yen(revenue[30]),
+    'グッズ合計：'+goodsCount+'個 / '+yen(goodsTotal),
+    '返金：'+refund500Count+'回 / -'+yen(refundTotal),
+    'タイマーキャンセル：'+cancelCount+'回',
+    '一万円札：'+yen10000Count+'枚',
+    '未送信：売上'+pendingSales+'件（全'+pendingAll+'件）',
+    '※端末内集計。現金実数ではありません。'
+  ];
+  // 既存GASの責任者呼び出し本文の上限500文字内で、合計を最優先。
+  let message = lines.join('\n');
+  for (const item of stats.goods) {
+    if (!item.qty && !item.revenue) continue;
+    const detail = '\n・'+item.name+'：'+item.qty+'個 / '+yen(item.revenue);
+    if (message.length+detail.length > 470) {
+      message += '\n（グッズ明細の一部は省略）';
+      break;
+    }
+    message += detail;
+  }
+  return {snapshot:stats,message,signature:JSON.stringify(stats)};
+}
+
+async function sendClosingReport() {
+  const button = el('closingReportBtn');
+  if (closingReportInFlight || !button) return;
+  if (!confirm('本日の運営終了報告を責任者へ送信しますか？\n売上やタイマーの履歴はリセットされません。')) return;
+  const report = makeClosingReport();
+  const alreadyQueued = getOfflineQueue().some(item =>
+    item.reportKind==='closing_sales' && item.reportSignature===report.signature);
+  if (alreadyQueued) {
+    setText('closingReportStatus','同じ内容の終了報告が未送信に保存されています。');
+    return;
+  }
+  const prev = readStored('bbLastClosingReportV1',null);
+  if (prev && prev.signature===report.signature &&
+      !confirm('同じ内容の終了報告を以前に送信処理しています。再送しますか？')) return;
+  closingReportInFlight = true;
+  button.disabled = true;
+  button.textContent = '報告中…';
+  setText('closingReportStatus','終了報告の送信処理中です。');
+  try {
+    const result = await sendToSheet({
+      type:'owner_call',ts:Date.now(),device:DEVICE_NAME,
+      page:'ふわふわタイマー（運営終了）',message:report.message,
+      reportKind:'closing_sales',reportDate:report.snapshot.date,
+      reportSignature:report.signature,eventId:newEventId()
+    });
+    localStorage.setItem('bbLastClosingReportV1',JSON.stringify({
+      date:report.snapshot.date,signature:report.signature,status:result
+    }));
+    if (result==='queued') {
+      setText('closingReportStatus','終了報告を未送信に保存しました。オンライン時に送信してください。');
+    } else {
+      setText('closingReportStatus','終了報告の送信処理が完了しました。Discordへの到着をご確認ください。');
+    }
+  } catch (_) {
+    setText('closingReportStatus','終了報告の保存または送信処理を確認できません。責任者に連絡してください。');
+  } finally {
+    closingReportInFlight = false;
+    button.disabled = false;
+    button.textContent = '運営終了';
+  }
 }
 
 function showSales() {
@@ -1925,7 +2030,7 @@ Object.assign(window,{
 
   notifyYen10000,notifyOwner,notifyChange,changeDeviceName,
 
-  savePlayMode,callNumber,flushOfflineQueue
+  savePlayMode,callNumber,flushOfflineQueue,sendClosingReport
 
 });
 
@@ -1959,7 +2064,7 @@ Object.assign(window,{
 
   let messageEnabled =
 
-    localStorage.getItem('bbMessageAudioEnabled') !== 'true';
+    localStorage.getItem('bbMessageAudioEnabled') === 'true';
 
   function status(text) {
 
