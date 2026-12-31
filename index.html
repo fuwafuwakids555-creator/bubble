@@ -1263,7 +1263,7 @@ async function sendClosingReport() {
     if (result==='queued') {
       setText('closingReportStatus','終了報告を未送信に保存しました。オンライン時に送信してください。');
     } else {
-      setText('closingReportStatus','終了報告の送信処理が完了しました。Discordへの到着をご確認ください。');
+      setText('closingReportStatus','終了報告の送信処理が完了しました。');
     }
   } catch (_) {
     setText('closingReportStatus','終了報告の保存または送信処理を確認できません。責任者に連絡してください。');
