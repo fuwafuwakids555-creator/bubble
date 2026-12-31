@@ -173,6 +173,19 @@ button.timerBtn.ownerBtn {
     font-size: 16px !important;
   }
 }
+/* グッズ販売ボタン・設定 */
+button.timerBtn.goodsBtn {
+  background:#1565c0;color:#fff;font-size:clamp(13px,2vw,22px)!important;
+  line-height:1.3;overflow-wrap:anywhere;padding:8px 4px;touch-action:manipulation;
+}
+button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {background:#168347}
+.goodsBtnPrice{display:block;font-size:clamp(12px,1.6vw,18px);margin-top:3px}
+#goodsRows{display:grid;gap:8px;margin:8px 0}
+.goodsSettingRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.goodsSettingRow input{font-size:16px;max-width:100%;box-sizing:border-box}
+.goodsSettingRow .goodsName{width:9em}
+.goodsSettingRow .goodsPrice{width:6em}
+#goodsForm button{font-size:16px;padding:5px 9px}
 </style>
 </head>
 
@@ -246,6 +259,15 @@ button.timerBtn.ownerBtn {
 <span id="priceStatus" role="status"></span>
 </form></details>
 
+<details id="goodsSettings"><summary>グッズ設定（この端末）</summary>
+<form id="goodsForm">
+  <div id="goodsRows"></div>
+  <button type="button" id="addGoodsBtn">＋ 商品を追加</button>
+  <button type="submit">グッズ設定を保存</button>
+  <p id="goodsStatus" role="status"></p>
+</form>
+</details>
+
 </div>
 
 <div id="timers"></div>
@@ -267,6 +289,7 @@ button.timerBtn.ownerBtn {
 
 <p>30分：<span id="count30">0回</span>（売上：<span id="fee30">0円</span>）</p>
 
+<div id="goodsTodaySummary"></div>
 <p>返金：<span id="refund500Count">0回</span>（返金：<span id="refund500Fee">0円</span>）</p>
 
 <p>一万円札：<span id="yen10000Count">0回</span></p>
@@ -291,6 +314,7 @@ button.timerBtn.ownerBtn {
 
 <p>30分：<span id="sum30">0回</span>（売上：<span id="sumFee30">0円</span>）</p>
 
+<div id="goodsDailySummary"></div>
 <p>返金：<span id="sumRefund500">0回</span>（返金：<span id="sumRefund500Fee">0円</span>）</p>
 
 <p>一万円札：<span id="sumYen10000">0回</span></p>
@@ -303,7 +327,7 @@ button.timerBtn.ownerBtn {
 
 <script>
 
-// 更新日：2026-12-20（初期料金同期・アプリ更新）
+// 更新日：2026-12-31（商品別グッズ販売・集計を追加）
 
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyT3SeO06Z5fpoZWbBZPmLrbEO88n7Dlx6vDhwwqJ5ZBIO-x7xSFAWKVXp88y6e_8d_aA/exec';
 
@@ -415,6 +439,152 @@ if (localStorage.getItem('bbPriceVersion') !== PRICE_VERSION) {
   prices = readStored('bbTimerPrices', originalPrices);
 }
 let revenue = {};
+
+// 商品IDは価格・商品名の編集後も維持し、削除時も過去の販売履歴は保持する。
+const GOODS_STORAGE_KEY = 'bbTimerGoodsProductsV1';
+const defaultGoods = [
+  {id:'goods_default_1',name:'グッズ',price:300},
+  {id:'goods_default_2',name:'ダイナソー',price:700}
+];
+const savedGoods = readStored(GOODS_STORAGE_KEY, defaultGoods);
+let goodsProducts = Array.isArray(savedGoods) ? savedGoods : defaultGoods;
+let goodsSales = [];
+
+function newGoodsId() {
+  return 'goods_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,12);
+}
+
+function addGoodsSettingRow(product = {id:newGoodsId(),name:'',price:300}) {
+  const row = document.createElement('div');
+  row.className = 'goodsSettingRow';
+  row.dataset.productId = product.id;
+  row.innerHTML = '<input class="goodsName" type="text" maxlength="40" required placeholder="商品名" aria-label="商品名"> '
+    + '<input class="goodsPrice" type="number" inputmode="numeric" min="0" max="9999999" step="1" required aria-label="単価"> 円 '
+    + '<button type="button" class="goodsRemove">削除</button>';
+  row.querySelector('.goodsName').value = product.name;
+  row.querySelector('.goodsPrice').value = product.price;
+  row.querySelector('.goodsRemove').onclick = () => {
+    row.remove();
+    setText('goodsStatus','保存するとボタンから削除されます。販売履歴は残ります。');
+  };
+  el('goodsRows').appendChild(row);
+}
+
+function setupGoodsForm() {
+  for (const product of goodsProducts) addGoodsSettingRow(product);
+  el('addGoodsBtn').onclick = () => {
+    addGoodsSettingRow();
+    el('goodsRows').lastElementChild.querySelector('.goodsName').focus();
+    setText('goodsStatus','商品名・単価を入力して保存してください。');
+  };
+  el('goodsForm').oninput = () => setText('goodsStatus','');
+  el('goodsForm').onsubmit = event => {
+    event.preventDefault();
+    const next = [];
+    const names = new Set();
+    for (const row of el('goodsRows').querySelectorAll('.goodsSettingRow')) {
+      const name = row.querySelector('.goodsName').value.trim();
+      const price = row.querySelector('.goodsPrice').valueAsNumber;
+      if (!name || !Number.isSafeInteger(price) || price < 0 || price > 9999999) {
+        setText('goodsStatus','商品名と0〜9,999,999円の整数単価を入力してください。');
+        return;
+      }
+      if (names.has(name)) {
+        setText('goodsStatus','同じ商品名が重複しています。商品名を変更してください。');
+        return;
+      }
+      names.add(name);
+      next.push({id:row.dataset.productId,name,price});
+    }
+    try {
+      localStorage.setItem(GOODS_STORAGE_KEY,JSON.stringify(next));
+    } catch (_) {
+      setText('goodsStatus','設定を保存できませんでした。端末の空き容量等をご確認ください。');
+      return;
+    }
+    goodsProducts = next;
+    renderGoodsButtons();
+    updateCountersDisplay();
+    setText('goodsStatus','保存しました。次の販売から適用します。');
+  };
+}
+
+function renderGoodsButtons() {
+  const container = el('timers');
+  for (const node of container.querySelectorAll('.goodsTile')) node.remove();
+  const fragment = document.createDocumentFragment();
+  for (const product of goodsProducts) {
+    const tile = document.createElement('div');
+    tile.className = 'timer goodsTile';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'timerBtn goodsBtn';
+    button.textContent = product.name;
+    const price = document.createElement('span');
+    price.className = 'goodsBtnPrice';
+    price.textContent = yen(product.price);
+    button.appendChild(price);
+    button.onclick = () => {
+      if (recordGoodsSale(product.id)) {
+        button.classList.add('goodsRecorded');
+        clearTimeout(button.goodsFlashTimeout);
+        button.goodsFlashTimeout = setTimeout(() => button.classList.remove('goodsRecorded'),250);
+      }
+    };
+    tile.appendChild(button);
+    fragment.appendChild(tile);
+  }
+  container.prepend(fragment);
+}
+
+function recordGoodsSale(id) {
+  const product = goodsProducts.find(p => p.id === id);
+  if (!product) return false;
+  ensureCurrentDate();
+  const ts = Date.now();
+  // 名前を変更しても、その時点の商品名・売上額は別の履歴として残す。
+  const previous = goodsSales.find(item => item.id === id && item.name === product.name);
+  if (previous) {
+    previous.qty++;
+    previous.revenue += product.price;
+  } else {
+    goodsSales.push({id,name:product.name,qty:1,revenue:product.price});
+  }
+  syncTodayToDailyStats();
+  updateCountersDisplay();
+  sendToSheet({
+    type:'sale',ts,device:DEVICE_NAME,
+    key:id,name:product.name,unitPrice:product.price,qty:1,subtotal:product.price
+  });
+  return true;
+}
+
+function storedGoods(day) {
+  return Array.isArray(day.goodsSales) ? day.goodsSales : [];
+}
+
+function goodsRevenue(items) {
+  return items.reduce((total,item) => total + (Number(item.revenue)||0),0);
+}
+
+function displayGoodsSummary(id,items,showUnsold=false) {
+  const container = el(id);
+  if (!container) return;
+  container.replaceChildren();
+  const display = [...items];
+  if (showUnsold) {
+    for (const p of goodsProducts) {
+      if (!display.some(item => item.id === p.id && item.name === p.name)) {
+        display.push({id:p.id,name:p.name,qty:0,revenue:0});
+      }
+    }
+  }
+  for (const item of display) {
+    const line = document.createElement('p');
+    line.textContent = item.name + '：' + item.qty + '個（売上：' + yen(item.revenue) + '）';
+    container.appendChild(line);
+  }
+}
 
 function getPrice(minutes) {
   return prices[minutes] ?? originalPrices[minutes] ?? 0;
@@ -653,6 +823,7 @@ function loadTodayCountersFromDailyStats() {
   const d = dailyStats[currentDateKey] || {};
 
   revenue = Object.fromEntries(durations.map(m => [m, storedRevenue(d,m)]));
+  goodsSales = storedGoods(d).map(item => ({...item}));
   press10 = d.press10 || 0;
 
   press20 = d.press20 || 0;
@@ -683,7 +854,8 @@ function syncTodayToDailyStats() {
     refund500:refund500Count,
     refundTotal,
 
-    yen10000:yen10000Count
+    yen10000:yen10000Count,
+    goodsSales:goodsSales.map(item => ({...item}))
 
   };
 
@@ -718,10 +890,11 @@ function updateCountersDisplay() {
   setText('fee30',yen(revenue[30]));
 
   setText('refund500Fee','-'+yen(refundTotal));
+  displayGoodsSummary('goodsTodaySummary',goodsSales,true);
 
   setText('feeTotal',yen(
 
-    revenue[10]+revenue[20]+revenue[30]-refundTotal
+    revenue[10]+revenue[20]+revenue[30]+goodsRevenue(goodsSales)-refundTotal
 
   ));
 
@@ -761,7 +934,8 @@ function updateDailySummaryView(dateKey) {
 
   setText('sumRefund500Fee','-'+yen(storedRefund(d)));
 
-  setText('sumFeeTotal',yen(storedRevenue(d,10)+storedRevenue(d,20)+storedRevenue(d,30)-storedRefund(d)));
+  displayGoodsSummary('goodsDailySummary',storedGoods(d),dateKey===currentDateKey);
+  setText('sumFeeTotal',yen(storedRevenue(d,10)+storedRevenue(d,20)+storedRevenue(d,30)+goodsRevenue(storedGoods(d))-storedRefund(d)));
 
 }
 
@@ -1157,6 +1331,7 @@ function generateTimers() {
   const container = el('timers');
 
   container.innerHTML = '';
+  renderGoodsButtons();
 
   for (let i=0;i<count;i++) {
 
@@ -1608,6 +1783,7 @@ window.addEventListener('load', () => {
 
   loadTimerStates();
   setupPriceForm();
+  setupGoodsForm();
 
   const count = localStorage.getItem('timerCount');
 
@@ -2444,3 +2620,6 @@ Object.assign(window,{
 </body>
 
 </html>
+
+
+
