@@ -42,6 +42,11 @@ h1{font-size:26px;margin-bottom:6px}
 #openingCheckBtn{background:#087a08;color:white}
 #operationButtons{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:8px 4px;max-width:100%}
 #operationButtons button{flex:1 1 auto;min-width:0;white-space:nowrap;margin:0;font-size:clamp(16px,4vw,22px);padding:10px 12px}
+#settingsButtons{display:flex;flex-wrap:nowrap;gap:8px;margin:8px 4px;max-width:100%;align-items:center}
+#settingsButtons button{flex:1 1 auto;min-width:0;white-space:nowrap;margin:0;font-size:clamp(16px,4vw,22px);font-weight:bold;padding:10px 12px;border-radius:10px;border:1px solid #39566c;background:#526e83;color:white;cursor:pointer}
+#settingsButtons button[aria-expanded="true"]{background:#263f53}
+.timerSettingsPanel{width:100%;box-sizing:border-box;padding:12px;margin:4px;border:1px solid #ccc;border-radius:10px;background:#f7f7f7}
+.timerSettingsPanel[hidden]{display:none!important}
 #openingCheckStatus{font-size:14px;font-weight:bold;color:#155c39}
 #openingCheckDialog{width:min(92vw,460px);max-height:85vh;overflow:auto;box-sizing:border-box;border:2px solid #087a08;border-radius:16px;padding:18px;color:#111;background:white}
 #openingCheckDialog h2{margin:0 0 12px}
@@ -237,7 +242,7 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 <h2 id="deviceLabel"></h2>
 
 <div id="networkStatus">確認中</div>
-<small style="display:inline-block;margin:4px;color:#666">アプリ版：2027-01-01（事業部指定時一万円札通知なし）</small>
+<small style="display:inline-block;margin:4px;color:#666">アプリ版：2027-01-01（料金・グッズ設定ボタン）</small>
 
 <div id="controls">
 
@@ -295,23 +300,27 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 <span id="openingCheckStatus" role="status" aria-live="polite"></span>
 <div id="closingReportStatus" role="status" aria-live="polite"></div>
 
-<details><summary>料金設定（この端末）</summary>
+<div id="settingsButtons">
+  <button id="priceSettingsBtn" type="button" aria-expanded="false" aria-controls="priceSettings" onclick="toggleSettingsPanel('price')">料金設定</button>
+  <button id="goodsSettingsBtn" type="button" aria-expanded="false" aria-controls="goodsSettings" onclick="toggleSettingsPanel('goods')">グッズ設定</button>
+</div>
+<section id="priceSettings" class="timerSettingsPanel" aria-label="料金設定" hidden>
 <form id="priceForm">
 <p><label>10分 <input id="price10" type="number" inputmode="numeric" min="0" step="1" required style="width:7em"> 円</label></p>
 <p><label>20分 <input id="price20" type="number" inputmode="numeric" min="0" step="1" required style="width:7em"> 円</label></p>
 <p><label>30分 <input id="price30" type="number" inputmode="numeric" min="0" step="1" required style="width:7em"> 円</label></p>
 <button type="submit">料金を保存</button>
 <span id="priceStatus" role="status"></span>
-</form></details>
+</form></section>
 
-<details id="goodsSettings"><summary>グッズ設定（この端末）</summary>
+<section id="goodsSettings" class="timerSettingsPanel" aria-label="グッズ設定" hidden>
 <form id="goodsForm">
   <div id="goodsRows"></div>
   <button type="button" id="addGoodsBtn">＋ 商品を追加</button>
   <button type="submit">グッズ設定を保存</button>
   <p id="goodsStatus" role="status"></p>
 </form>
-</details>
+</section>
 
 </div>
 
@@ -773,6 +782,20 @@ function storedRefund(day) {
 
 function refundLabel() {
   return yen(getPrice(10)) + '<br>返金';
+}
+
+// 設定ボタンを押すと該当する入力欄を開閉。未保存の入力値は保持する。
+function toggleSettingsPanel(kind) {
+  if(kind!=="price" && kind!=="goods")return;
+  const target=el(kind+"Settings");
+  if(!target)return;
+  const open=target.hidden;
+  for(const key of ["price","goods"]){
+    const panel=el(key+"Settings"),button=el(key+"SettingsBtn");
+    const visible=open && key===kind;
+    if(panel)panel.hidden=!visible;
+    if(button)button.setAttribute("aria-expanded",String(visible));
+  }
 }
 
 function setupPriceForm() {
@@ -2386,7 +2409,7 @@ Object.assign(window,{
 
   notifyYen10000,notifyOwner,notifyChange,changeDeviceName,
 
-  savePlayMode,callNumber,flushOfflineQueue,sendClosingReport,showOpeningCheck
+  savePlayMode,callNumber,flushOfflineQueue,sendClosingReport,showOpeningCheck,toggleSettingsPanel
 
 });
 
