@@ -1449,7 +1449,7 @@ function showOpeningCheck() {
   };
   addRow('営業日',openingDay);
   addRow('端末名',settings.device);
-  if(settings.callDepartment) addRow('営業開始の通知先','従来の通知先 ＋ '+callDepartmentLabel(settings.callDepartment));
+  if(settings.callDepartment) addRow('通知先',callDepartmentLabel(settings.callDepartment));
   addRow('モード',settings.mode);
   addRow('タイマー数',settings.count+'個');
   addRow('番号',settings.range);
