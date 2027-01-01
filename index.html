@@ -236,386 +236,123 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 </style>
 
   <style>
-@media (max-width:700px){
-
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,sans-serif;
-    margin:8px;
-  }
-
-  h1{
-    font-size:18px;
-    margin:6px 0;
-  }
-
-  #deviceLabel{
-    font-size:18px;
-    margin:4px 0;
-  }
-
-  #networkStatus{
-    font-size:13px;
-    padding:5px 8px;
-    margin:3px 0;
-  }
-
-  body > small{
-    font-size:11px;
-    margin:3px 0!important;
-  }
-
-  /* 設定項目の整理 */
-  #controls{
-    display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:6px;
-    align-items:center;
-    margin:4px 0;
-    font-size:13px;
-  }
-
-  #controls > label{
-    white-space:nowrap;
-  }
-
-  #timerCount,#startNumber,#playMode{
-    width:100%;
-    min-width:0;
-    box-sizing:border-box;
-    font-size:16px;
-    padding:4px;
-    min-height:34px;
-  }
-
-  #playMode{
-    grid-column:span 3;
-  }
-
-  /* 個数確定・端末名変更 */
-  #controls #createBtn,
-  #controls #deviceBtn{
-    grid-column:span 2;
-    background:#e9e9e9;
-    color:#111;
-    border:1px solid #bbb;
-  }
-
-  /* ボタンサイズ統一 */
-  #controls #createBtn,
-  #controls #deviceBtn,
-  #operationButtons button,
-  #settingsButtons button{
-    width:100%;
-    min-width:0;
-    margin:0;
-    font-size:15px;
-    padding:7px 4px;
-    min-height:44px;
-    border-radius:8px;
-    box-sizing:border-box;
-  }
-
-  /* 営業・設定ボタンを2列に */
-  #operationButtons,#settingsButtons{
-    display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:6px;
-    margin:0;
-  }
-
-  #callDepartmentBox,#operationButtons,
-  #settingsButtons,#openingCheckStatus,
-  #closingReportStatus,.timerSettingsPanel{
-    grid-column:1 / -1;
-    min-width:0;
-  }
-
-  /* 事業部選択 */
-  #callDepartmentBox{
-    display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:4px 6px;
-    padding:6px 8px;
-    margin:0;
-    font-size:13px;
-  }
-
-  #callDepartmentBox > span{
-    grid-column:1 / -1;
-  }
-
-  #openingCheckStatus,#closingReportStatus{
-    font-size:12px;
-    margin:0;
-  }
-
-  #openingCheckStatus:empty,
-  #closingReportStatus:empty{
-    display:none;
-  }
-
-  .timerSettingsPanel{
-    margin:0;
-  }
-
-  /* 音声ボタンを横並びに */
-  #controls + div:not(#timers){
-    display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:6px;
-    padding:6px!important;
-    margin:6px 0!important;
-  }
-
-  #prepareAudioBtn,#messageAudioBtn{
-    font-size:clamp(12px,3.7vw,15px)!important;
-    padding:6px 2px!important;
-    width:100%;
-    min-width:0;
-    min-height:44px;
-    margin:0!important;
-  }
-
-  #controls + div:not(#timers) > p{
-    grid-column:1 / -1;
-    margin:0!important;
-  }
-
-  #controls + div:not(#timers) > p:empty{
-    display:none;
-  }
-
-  #audioStatus{
-    font-size:12px;
-  }
-
-  #timers{
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:6px;
-  }
-
+/* Tiffany blue / 2027-01-01 : 上部操作画面と設定のデザイン */
+:root{
+  --tiffany:#81d8d0;
+  --tiffany-dark:#287e78;
+  --tiffany-ink:#225955;
+  --tiffany-pale:#edf9f8;
+  --app-font:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;
 }
-
-    @media (max-width:700px){
-
-  #controls #createBtn,
-  #controls #deviceBtn,
-  #operationButtons button,
-  #settingsButtons button{
-    font-size:clamp(16px,4.8vw,20px);
-    font-weight:bold;
-    white-space:nowrap;
-    min-height:44px;
-  }
-
-  #prepareAudioBtn,
-  #messageAudioBtn{
-    font-size:clamp(13px,4.2vw,18px)!important;
-    font-weight:bold;
-    white-space:nowrap;
-  }
-
+body{margin:10px;background:#fff}
+#appHeader,#appVersion,#cashWarning,#controls,#controls button,#controls input,
+#controls select,#audioPanel,#audioPanel button,#openingCheckDialog,
+#summary,#dailySummary,#flushBtn,#salesBtn,#hideSalesBtn{
+  font-family:var(--app-font);
 }
-</style>
-  <style>
-
-/* 緑色基調・丸ゴシックデザイン */
-
-body{
-  background:#f5f8f5;
+#appHeader{
+  background:var(--tiffany);color:var(--tiffany-ink);
+  padding:13px 14px 10px;border-radius:12px;margin:0 0 3px;
 }
-
-h1,#deviceLabel,#networkStatus,
-#controls,#controls button,
-#controls input,#controls select,
-#prepareAudioBtn,#messageAudioBtn{
-  font-family:"Hiragino Maru Gothic ProN",
-    "M PLUS Rounded 1c",
-    "Hiragino Sans",
-    "Yu Gothic",Meiryo,sans-serif;
+#appHeader h1{font-size:clamp(17px,4.5vw,25px);margin:0 0 9px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
+.appHeaderInfo{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.85);padding-top:8px}
+#deviceLabel{font-size:clamp(17px,4.5vw,22px);font-weight:600;margin:0;min-width:0;overflow-wrap:anywhere}
+#networkStatus{margin:0;font-size:13px;padding:5px 9px;border-radius:20px;max-width:100%;overflow-wrap:anywhere;box-sizing:border-box}
+#networkStatus.online{background:#fff;color:#246b50}
+#networkStatus.offline{background:#ffdedb;color:#8a1717}
+#appVersion{display:block;color:#647674;font-size:10px;margin:3px 0 7px;text-align:right}
+#cashWarning{font-size:13px;font-weight:600;line-height:1.5;background:#fff8e8;border:1px solid #e5cc96;border-radius:6px;padding:7px 9px;margin-bottom:9px;color:#765621}
+.tiffanyDivider{height:2px;background:var(--tiffany);margin:0 0 7px;width:100%}
+#controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:8px;margin:4px 0 9px;color:#252525;font-size:16px}
+.setupField{display:flex;flex-direction:column;gap:4px;min-width:0}
+.setupField label{font-size:13px;font-weight:500;color:#526966}
+#timerCount,#startNumber{width:100%;min-width:0;box-sizing:border-box;font-size:19px;padding:7px 10px;min-height:44px;background:var(--tiffany-pale);border:1px solid #c4e5e1;border-radius:5px;color:var(--tiffany-ink)}
+#controls [hidden]{display:none!important}
+#modeButtons,#callDepartmentBox,#setupButtons,#operationButtons,#settingsButtons,
+#openingCheckStatus,#closingReportStatus,.timerSettingsPanel,#controls .tiffanyDivider{grid-column:1/-1;min-width:0}
+#modeButtons,#setupButtons,#operationButtons,#settingsButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;margin:0;max-width:none}
+#modeButtons{background:#e4f6f4;padding:3px;border-radius:6px;gap:3px}
+#modeButtons button{border:0;background:transparent;color:var(--tiffany-ink);font-size:16px;font-weight:500;min-height:39px;padding:6px;border-radius:4px;cursor:pointer;white-space:nowrap}
+#modeButtons button[aria-pressed="true"]{background:var(--tiffany);font-weight:600}
+#callDepartmentBox{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:center;padding:5px 0;margin:0;background:#fff;border:0;color:#333;font-size:clamp(13px,4vw,16px)}
+#callDepartmentBox label{justify-content:center;white-space:nowrap;font-weight:500;gap:6px;min-height:32px}
+#callDepartmentBox input[type=checkbox]{accent-color:var(--tiffany-dark);flex-shrink:0;width:20px;height:20px}
+#controls .tiffanyDivider{margin:0}
+#controls #createBtn,#controls #deviceBtn,#operationButtons button,#settingsButtons button{
+  box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;
+  font-size:clamp(16px,4.6vw,20px);font-weight:500;padding:8px 4px;
+  white-space:nowrap;border-radius:0;line-height:1.25;cursor:pointer;
 }
-
-h1,#deviceLabel{
-  color:#28483b;
+#controls #createBtn,#controls #deviceBtn,#settingsButtons button{
+  background:#fff;color:#222;border:1px solid #222;
 }
-
-/* 個数確定・端末名変更 */
-#controls #createBtn,
-#controls #deviceBtn{
-  background:#dceade;
-  color:#315a43;
-  border:1px solid #b9d2bf;
+#settingsButtons button[aria-expanded="true"]{background:var(--tiffany-pale);border-color:var(--tiffany-dark);color:var(--tiffany-ink)}
+#operationButtons #openingCheckBtn{background:var(--tiffany);color:#194b46;border:1px solid var(--tiffany);border-radius:4px;font-weight:600}
+#operationButtons #closingReportBtn{background:var(--tiffany-dark);color:#fff;border:1px solid var(--tiffany-dark);border-radius:4px;font-weight:600}
+#controls button:active,#audioPanel button:active{filter:brightness(.94)}
+#controls button:focus-visible,#audioPanel button:focus-visible{outline:2px solid var(--tiffany-dark);outline-offset:2px}
+#openingCheckStatus:empty,#closingReportStatus:empty,#audioStatus:empty{display:none}
+#openingCheckStatus,#closingReportStatus{font-size:13px;color:var(--tiffany-ink);margin:0}
+.timerSettingsPanel{background:var(--tiffany-pale);margin:0;padding:12px;border:1px solid #c4e5e1;border-radius:6px}
+#priceForm,#goodsForm{font-size:16px}
+#priceForm p{margin:6px 0}
+#priceForm input,#goodsForm input{font-size:16px;min-height:34px;box-sizing:border-box;border:1px solid #a8c6c3;border-radius:4px;padding:4px;background:#fff;color:#222}
+#priceForm button[type=submit],#goodsForm button[type=submit]{font-size:16px;min-height:36px;min-width:160px;padding:5px 9px;font-weight:600;background:var(--tiffany-dark);color:#fff;border:1px solid var(--tiffany-dark);border-radius:4px;margin:4px 4px 4px 0;cursor:pointer}
+#goodsForm button[type=button]{font-size:16px;min-height:34px;padding:5px 9px;background:#fff;border:1px solid #888;border-radius:4px;color:#222;cursor:pointer}
+#goodsForm input.goodsName{width:min(9em,100%)}
+#goodsForm input.goodsPrice{width:6em}
+#priceStatus,#goodsStatus{font-size:13px;color:var(--tiffany-ink);overflow-wrap:anywhere}
+#audioPanel{margin:9px 0;padding:0 3px;border-top:2px solid var(--tiffany);border-bottom:2px solid var(--tiffany);color:#333}
+#audioPanel button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:#fff!important;color:#333;border:0;border-radius:0;font-size:16px;font-weight:500;padding:9px 4px;cursor:pointer;margin:0}
+#audioPanel #prepareAudioBtn{border-bottom:1px solid #e1e8e7;font-weight:600;color:#225955}
+#audioPanel #prepareAudioBtn::after{content:"›";font-size:26px;line-height:1;color:var(--tiffany-dark);margin-left:auto}
+#audioPanel #prepareAudioBtn:disabled{opacity:.55;cursor:default}
+#audioPanel #messageAudioBtn::after{content:"";display:block;flex:0 0 44px;height:25px;border-radius:20px;background:radial-gradient(circle at 13px 12.5px,#fff 0 9px,transparent 9.5px),#b9c8c7}
+#audioPanel #messageAudioBtn[aria-pressed="true"]::after{background:radial-gradient(circle at 31px 12.5px,#fff 0 9px,transparent 9.5px),var(--tiffany-dark)}
+#audioPanel > p:empty{display:none}
+#audioStatus{font-size:13px;line-height:1.5;margin:4px 0 8px;overflow-wrap:anywhere;color:var(--tiffany-ink)}
+#flushBtn,#salesBtn,#hideSalesBtn{font-size:16px;min-height:44px;padding:8px 12px;border:1px solid #222;border-radius:0;background:#fff;color:#222}
+#flushBtn{background:var(--tiffany);border-color:var(--tiffany-dark);color:var(--tiffany-ink)}
+#summary,#dailySummary{border-top:2px solid var(--tiffany)}
+#openingCheckDialog{border-color:var(--tiffany-dark)}
+#openingCheckConfirm{background:var(--tiffany-dark);border-color:var(--tiffany-dark)}
+@media(max-width:700px){
+  body{margin:8px;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+  /* 既存の携帯タイマー表示は4列のまま */
+  #timers{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 }
-
-/* 営業開始 */
-#openingCheckBtn{
-  background:#318653;
-  color:#fff;
-  border:1px solid #318653;
+@media(min-width:701px){
+  #appHeader,#appVersion,#cashWarning,#controls,#audioPanel,body>.tiffanyDivider{max-width:1000px;margin-left:auto;margin-right:auto;box-sizing:border-box}
+  #controls{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #modeButtons{grid-column:span 2}
+  #setupButtons,#operationButtons{grid-column:span 2}
+  #settingsButtons{grid-column:span 2}
 }
-
-/* 営業終了 */
-#closingReportBtn{
-  background:#225343;
-  color:#fff;
-  border:1px solid #225343;
-}
-
-/* 料金設定・グッズ設定 */
-#settingsButtons button{
-  background:#668879;
-  color:#fff;
-  border:1px solid #668879;
-}
-
-#settingsButtons button[aria-expanded="true"]{
-  background:#365e4d;
-}
-
-/* 音声設定 */
-#prepareAudioBtn{
-  background:#37817e!important;
-  color:#fff!important;
-  border:1px solid #37817e!important;
-}
-
-#messageAudioBtn[aria-pressed="false"]{
-  background:#7e8a83!important;
-  border:1px solid #7e8a83!important;
-}
-
-#messageAudioBtn[aria-pressed="true"]{
-  background:#318653!important;
-  border:1px solid #318653!important;
-}
-
-/* 音声設定の背景 */
-#controls + div:not(#timers){
-  background:#eef4ef!important;
-  border:1px solid #b9d2bf!important;
-  border-radius:12px!important;
-}
-
-/* ボタンの角を丸くする */
-#controls #createBtn,
-#controls #deviceBtn,
-#operationButtons button,
-#settingsButtons button,
-#prepareAudioBtn,#messageAudioBtn{
-  border-radius:12px!important;
-  font-weight:600;
-}
-
-/* 呼出し・両替の文字を非表示 */
-#callDepartmentBox > span:first-child{
-  display:none;
-}
-
-/* 事業部選択 */
-#callDepartmentBox{
-  background:#fff;
-  border:1px solid #c8d9ce;
-  border-radius:12px;
-  color:#28483b;
-}
-
-#callDepartmentBox input[type="checkbox"]{
-  accent-color:#318653;
-}
-
-/* スマートフォン用 */
-@media (max-width:700px){
-
-  #callDepartmentBox{
-    display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:6px;
-    margin:0;
-    padding:8px 6px;
-    font-size:clamp(13px,4vw,16px);
-    grid-column:1 / -1;
-  }
-
-  #callDepartmentBox label{
-    justify-content:center;
-    white-space:nowrap;
-  }
-
-  #controls #createBtn,
-  #controls #deviceBtn,
-  #operationButtons button,
-  #settingsButtons button{
-    font-size:clamp(16px,4.8vw,20px);
-    min-height:44px;
-    width:100%;
-    margin:0;
-    padding:7px 4px;
-    white-space:nowrap;
-  }
-
-  #operationButtons,
-  #settingsButtons{
-    gap:6px;
-    margin:0;
-  }
-
-  #prepareAudioBtn,#messageAudioBtn{
-    font-size:clamp(13px,4.2vw,18px)!important;
-    min-height:44px;
-    white-space:nowrap;
-    padding:6px 2px!important;
-    margin:0!important;
-  }
-
-}
-
-</style>
-
-  <style>
-
-/* 料金設定・グッズ設定の文字サイズ統一 */
-#priceForm,#goodsForm{
-  font-size:16px;
-}
-
-/* 料金入力欄の文字サイズ */
-#priceForm input{
-  font-size:16px;
-}
-
-/* 保存ボタンの大きさを統一 */
-#priceForm button[type="submit"],
-#goodsForm button[type="submit"]{
-  font-size:16px;
-  padding:5px 9px;
-  min-width:160px;
-  min-height:36px;
-  font-weight:600;
-}
-
 </style>
 </head>
 
 <body>
 
-<div style="margin:10px 4px 14px;padding:14px 16px;background:#fff3cd;border:3px solid #ff9800;border-radius:12px;font-size:22px;font-weight:bold;line-height:1.6;color:#111">
+<header id="appHeader">
+  <h1>バブルボール＆ふわふわ タイマー</h1>
+  <div class="appHeaderInfo">
+    <h2 id="deviceLabel"></h2>
+    <div id="networkStatus" role="status" aria-live="polite">確認中</div>
+  </div>
+</header>
+<small id="appVersion">アプリ版：2027-01-01（ティファニーブルー）</small>
+<div id="cashWarning" role="note">
 
 ⚠️ 一万円札が入ったときは「一万円札」ボタンを押してください。<br>
 
 営業終了後に枚数確認いたします。
 
 </div>
-
-<h1>バブルボール＆ふわふわ タイマー</h1>
-
-<h2 id="deviceLabel"></h2>
-
-<div id="networkStatus">確認中</div>
-<small style="display:inline-block;margin:4px;color:#666">アプリ版：2027-01-01（営業報告見出し変更）</small>
+<div class="tiffanyDivider"></div>
 
 <div id="controls">
 
-<label for="timerCount">タイマー数:</label>
+<div class="setupField"><label for="timerCount">タイマー数</label>
 
 <select id="timerCount">
 
@@ -637,22 +374,22 @@ h1,#deviceLabel{
 
 <option value="50">50</option>
 
-</select>
+</select></div>
 
-<label for="startNumber">開始番号:</label>
+<div class="setupField"><label for="startNumber">開始番号</label>
+<input type="number" id="startNumber" value="1" min="1" max="999" inputmode="numeric"></div>
 
-<input type="number" id="startNumber" value="1" min="1" max="999">
-
-<label for="playMode">モード:</label>
-
-<select id="playMode" onchange="savePlayMode()">
+<select id="playMode" onchange="savePlayMode()" aria-label="モード">
 
 <option value="fuwafuwa">ふわふわ</option>
 
 <option value="bubble">バブル</option>
 
 </select>
-
+<div id="modeButtons" role="group" aria-label="モード" hidden>
+  <button type="button" id="modeFuwafuwa" data-mode="fuwafuwa" aria-pressed="true">ふわふわ</button>
+  <button type="button" id="modeBubble" data-mode="bubble" aria-pressed="false">バブル</button>
+</div>
 
 <div id="callDepartmentBox" class="callDepartmentBox" role="group" aria-label="責任者呼び出し・両替の通知先">
  
@@ -660,9 +397,11 @@ h1,#deviceLabel{
   <label><input type="checkbox" id="deptYuzugaki">柚垣事業部</label>
 </div>
   
-<button id="createBtn" onclick="generateTimers()">個数確定</button>
-
-<button id="deviceBtn" onclick="changeDeviceName()">端末名変更</button>
+<div class="tiffanyDivider"></div>
+<div id="setupButtons">
+  <button id="createBtn" onclick="generateTimers()">個数確定</button>
+  <button id="deviceBtn" onclick="changeDeviceName()">端末名変更</button>
+</div>
 <div id="operationButtons">
   <button id="openingCheckBtn" type="button" onclick="showOpeningCheck()">営業開始</button>
   <button id="closingReportBtn" type="button" onclick="sendClosingReport()">営業終了</button>
@@ -3567,9 +3306,49 @@ Object.assign(window,{
 
 </script>
 
+<script>
+// Tiffany blue UI only: use existing mode selection, audio controls and listeners.
+window.addEventListener('load', function () {
+  const select = document.getElementById('playMode');
+  const group = document.getElementById('modeButtons');
+  if (select && group) {
+    const buttons = Array.from(group.querySelectorAll('button[data-mode]'));
+    const sync = () => {
+      for (const button of buttons) {
+        button.setAttribute('aria-pressed', String(button.dataset.mode === select.value));
+      }
+    };
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        select.value = button.dataset.mode;
+        select.dispatchEvent(new Event('change', {bubbles:true}));
+      });
+    }
+    select.addEventListener('change', sync);
+    sync();
+    select.hidden = true;
+    group.hidden = false;
+  }
+  const prepare = document.getElementById('prepareAudioBtn');
+  const message = document.getElementById('messageAudioBtn');
+  if (prepare && message && prepare.parentElement === message.parentElement) {
+    const panel = prepare.parentElement;
+    panel.id = 'audioPanel';
+    panel.removeAttribute('style');
+    prepare.removeAttribute('style');
+    message.removeAttribute('style');
+  }
+});
+</script>
+
 </body>
 
 </html>
+
+
+
+ファイルのアップロードが必要ですか？コネクタを使用してみてください
+接続されたアプリを使用してすべてのドキュメントに自動的にアクセスできます。
 
 
 
