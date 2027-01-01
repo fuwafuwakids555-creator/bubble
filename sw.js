@@ -1,6 +1,6 @@
-/* sw.js - index.html用。更新日：2026-12-20
+/* sw.js - index.html用。更新日：2027-01-01
    index.html、audio-fix.js、WAVと同じフォルダに配置してください。 */
-const SHELL = 'bb-timer-shell-v20261220-1';
+const SHELL = 'bb-timer-shell-v20270101-auto-1';
 const AUDIO = 'bb-timer-audio-v20261010'; // audio-fix.jsと一致させる
 const ROOT = new URL('./', self.registration.scope).href;
 const TIMER = new URL('index.html', ROOT).href;
@@ -55,10 +55,38 @@ self.addEventListener('activate', event => {
     await self.clients.claim();
   })());
 });
+
+// 実際に表示したHTMLの元データに指紋を付ける。キャッシュには元のHTMLだけを保存。
+// これによりHTMLの手修正も検知でき、バージョン番号を毎回書き換える必要がない。
+async function withTimerSourceHash(response, isEntry) {
+  if (!isEntry || !response || !response.ok ||
+      !/text\/html/i.test(response.headers.get('content-type') || '')) return response;
+  try {
+    const bytes = await response.clone().arrayBuffer();
+    const html = new TextDecoder().decode(bytes);
+    if (!/<\/head\s*>/i.test(html)) return response;
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
+    const tagged = html.replace(/<\/head\s*>/i, '<meta name="bb-timer-source-hash" content="' + hash + '"></head>');
+    const headers = new Headers(response.headers);
+    // 新しい本文に古いバイト数や圧縮情報を引き継がない。
+    for (const name of ['content-length','content-encoding','etag','content-md5','digest']) headers.delete(name);
+    return new Response(tagged, {status:response.status, statusText:response.statusText, headers});
+  } catch (_) {
+    // 指紋取得に失敗しても既存画面は必ず返す。
+    return response;
+  }
+}
+
 self.addEventListener('fetch', event => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin || !url.href.startsWith(ROOT)) return;
+  const isEntryPath = url.pathname === new URL(ROOT).pathname ||
+    url.pathname === new URL(TIMER).pathname;
+  // 営業終了時の更新確認はネットワークのみ。キャッシュへの保存・フォールバックを禁止。
+  if (isEntryPath && url.searchParams.has('__bb_timer_update_check')) return;
+  const isEntry = req.mode === 'navigate' && isEntryPath;
   // The patched Web Audio player reads full files from AUDIO directly.
   // Leave partial media requests to the browser; never store a partial response.
   if (req.headers.has('range')) return;
@@ -81,9 +109,6 @@ self.addEventListener('fetch', event => {
       // 起動・再読み込み時はHTTPキャッシュに頼らず最新版を取得。
       // 通信不可のときだけ保存済みのアプリを使う。
       const response = await fetch(req, {cache:'no-store'});
-      const isEntry = req.mode === 'navigate' &&
-        (url.pathname === new URL(ROOT).pathname ||
-         url.pathname === new URL(TIMER).pathname);
       if (response.ok) {
         await cache.put(req, response.clone()).catch(() => {});
         // / と /index.html の両方から同じ最新HTMLをオフラインで開けるようにする。
@@ -93,17 +118,20 @@ self.addEventListener('fetch', event => {
         }
       } else if (req.mode === 'navigate' && response.status >= 500) {
         const saved = await cache.match(req) || await cache.match(TIMER);
-        if (saved) return saved;
+        if (saved) return withTimerSourceHash(saved, isEntry);
       }
-      return response;
+      return withTimerSourceHash(response, isEntry);
     } catch (error) {
       const saved = await cache.match(req);
-      if (saved) return saved;
+      if (saved) return withTimerSourceHash(saved, isEntry);
       if (req.mode === 'navigate') {
         const home = await cache.match(TIMER);
-        if (home) return home;
+        if (home) return withTimerSourceHash(home, isEntry);
       }
       throw error;
     }
   })());
 });
+
+
+
