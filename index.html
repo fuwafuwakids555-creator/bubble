@@ -45,6 +45,15 @@ h1{font-size:26px;margin-bottom:6px}
 #settingsButtons{display:flex;flex-wrap:nowrap;gap:8px;margin:8px 4px;max-width:100%;align-items:center}
 #settingsButtons button{flex:1 1 auto;min-width:0;white-space:nowrap;margin:0;font-size:clamp(16px,4vw,22px);font-weight:bold;padding:10px 12px;border-radius:10px;border:1px solid #39566c;background:#526e83;color:white;cursor:pointer}
 #settingsButtons button[aria-expanded="true"]{background:#263f53}
+#createBtn,#deviceBtn,#settingsButtons button{
+  font-size:clamp(16px,4vw,22px);
+  padding:10px 12px;
+  width:calc(5em + 26px);
+  flex:0 0 auto;
+  border-width:1px;
+  border-radius:10px;
+  white-space:nowrap;
+}  
 .timerSettingsPanel{width:100%;box-sizing:border-box;padding:12px;margin:4px;border:1px solid #ccc;border-radius:10px;background:#f7f7f7}
 .timerSettingsPanel[hidden]{display:none!important}
 #openingCheckStatus{font-size:14px;font-weight:bold;color:#155c39}
