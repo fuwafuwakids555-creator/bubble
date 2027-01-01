@@ -340,7 +340,7 @@ body{margin:10px;background:#fff}
     <div id="networkStatus" role="status" aria-live="polite">確認中</div>
   </div>
 </header>
-<small id="appVersion">アプリ版：2027-01-01（ティファニーブルー）</small>
+<small id="appVersion">アプリ版：2027-01-01（ティファニーブルー・終了時自動更新）</small>
 <div id="cashWarning" role="note">
 
 ⚠️ 一万円札が入ったときは「一万円札」ボタンを押してください。<br>
@@ -967,6 +967,7 @@ function saveOfflineQueue(queue) {
 
 // 2026-12-31：未送信の二重送信防止。
 let offlineFlushRunning = false;
+let pendingOnlineSends = 0;
 
 function newEventId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -995,6 +996,7 @@ function sendToSheet(data) {
     return Promise.resolve('queued');
   }
 
+  pendingOnlineSends++;
   return fetch(GAS_URL, {
     method:'POST',
     mode:'no-cors',
@@ -1003,7 +1005,7 @@ function sendToSheet(data) {
   }).then(() => 'submitted').catch(() => {
     queueEvent(data);
     return 'queued';
-  });
+  }).finally(() => { pendingOnlineSends--; });
 }
 
 function queueIdentity(data) {
@@ -1578,6 +1580,84 @@ function makeClosingReport() {
   return {snapshot:stats,message,signature:JSON.stringify(stats)};
 }
 
+// 営業終了後の安全な自動更新。営業中の強制再読み込みはしない。
+let closingUpdateActivity = 0;
+let closingUpdateAttempt = 0;
+for (const eventName of ['pointerdown','click','keydown','input','change']) {
+  document.addEventListener(eventName, () => { closingUpdateActivity++; }, true);
+}
+window.addEventListener('storage', () => { closingUpdateActivity++; });
+
+function closingUpdateHoldReason(activity) {
+  if (activity !== closingUpdateActivity) return '終了報告後に操作がありました';
+  if (!navigator.onLine) return 'オフライン中です';
+  if (document.hidden) return '画面が表示されていません';
+  if (closingReportInFlight || openingReportBusy || pendingOnlineSends || offlineFlushRunning)
+    return '送信処理中です';
+  try {
+    const storedQueue = JSON.parse(localStorage.getItem('offlineSendQueue') || '[]');
+    if (!Array.isArray(storedQueue) || storedQueue.length || getOfflineQueue().length)
+      return '未送信データがあります';
+    const storedTimers = JSON.parse(localStorage.getItem('bbTimerStates') || '{}');
+    const busyTimer = state => state && state.status !== 'waiting';
+    if (!storedTimers || typeof storedTimers !== 'object' ||
+        Object.values(timerStates).some(busyTimer) || Object.values(storedTimers).some(busyTimer))
+      return '稼働中または終了確認待ちのタイマーがあります';
+    if (audioPlaying || audioQueue.length || currentTask || el('prepareAudioBtn')?.disabled)
+      return '音声処理中です';
+    if (document.querySelector('dialog[open]')) return '操作画面が開いています';
+    if (getOpeningSettings().warnings.length) return '未確定・未保存の設定があります';
+  } catch (_) { return '端末の保存データを確認できません'; }
+  return '';
+}
+
+async function checkUpdateAfterClosing(activity) {
+  const attempt = ++closingUpdateAttempt;
+  const base = '終了報告の送信処理が完了しました。';
+  const show = message => {
+    if (attempt === closingUpdateAttempt) setText('closingReportStatus', base + message);
+  };
+  const held = () => attempt !== closingUpdateAttempt ? '別の更新確認中です' : closingUpdateHoldReason(activity);
+  let reason = held();
+  if (reason) { show(' 自動更新保留：' + reason); return; }
+  show(' 最新版を確認中…');
+  // SWの確認は行うが、完了を待つ間に営業画面を停止させない。
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistration().then(reg => reg?.update()).catch(() => {});
+  }
+  const aborter = new AbortController();
+  const timeout = setTimeout(() => aborter.abort(), 10000);
+  try {
+    // SWのキャッシュを通さず、ネットワークから実際のHTMLを確認。
+    const url = new URL('index.html', document.baseURI);
+    url.searchParams.set('__bb_timer_update_check', String(Date.now()));
+    const response = await fetch(url.href, {cache:'no-store', signal:aborter.signal});
+    if (!response.ok || !/text\/html/i.test(response.headers.get('content-type') || ''))
+      throw new Error('最新版を取得できませんでした');
+    const bytes = await response.arrayBuffer();
+    const html = new TextDecoder().decode(bytes);
+    // 404ページや別アプリのHTMLを最新版と誤認しない。
+    if (!/id\s*=\s*["']timers["']/i.test(html) || !/id\s*=\s*["']closingReportBtn["']/i.test(html))
+      throw new Error('タイマーのHTMLを確認できませんでした');
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const latest = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
+    const current = document.querySelector('meta[name="bb-timer-source-hash"]')?.content || '';
+    reason = held();
+    if (reason) { show(' 自動更新保留：' + reason); return; }
+    if (current === latest) { show(' 最新版です（更新不要）。'); return; }
+    // 初回の旧SW環境では現在のハッシュが無いことがあるため、安全な時だけ一度再読み込み。
+    show(' 最新版を取得しました。再読み込みします。');
+    await sleep(1200);
+    reason = held();
+    if (reason) { show(' 自動更新保留：' + reason); return; }
+    location.reload();
+  } catch (_) {
+    show(' 最新版を確認できませんでした。現在の画面を維持します。');
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function sendClosingReport() {
   const button = el('closingReportBtn');
   if (closingReportInFlight || !button) return;
@@ -1592,6 +1672,8 @@ async function sendClosingReport() {
   const prev = readStored('bbLastClosingReportV1',null);
   if (prev && prev.signature===report.signature &&
       !confirm('同じ内容の終了報告を以前に送信処理しています。再送しますか？')) return;
+  const updateActivity = closingUpdateActivity;
+  let updateEligible = false;
   closingReportInFlight = true;
   button.disabled = true;
   button.textContent = '報告中…';
@@ -1611,6 +1693,7 @@ async function sendClosingReport() {
       setText('closingReportStatus','終了報告を未送信に保存しました。オンライン時に送信してください。');
     } else {
       setText('closingReportStatus','終了報告の送信処理が完了しました。');
+      updateEligible = result === 'submitted';
     }
   } catch (_) {
     setText('closingReportStatus','終了報告の保存または送信処理を確認できません。責任者に連絡してください。');
@@ -1619,6 +1702,7 @@ async function sendClosingReport() {
     button.disabled = false;
     button.textContent = '営業終了';
   }
+  if (updateEligible) await checkUpdateAfterClosing(updateActivity);
 }
 
 function showSales() {
@@ -3344,6 +3428,8 @@ window.addEventListener('load', function () {
 </body>
 
 </html>
+
+
 
 
 
