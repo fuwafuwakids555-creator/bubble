@@ -242,7 +242,7 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 <h2 id="deviceLabel"></h2>
 
 <div id="networkStatus">確認中</div>
-<small style="display:inline-block;margin:4px;color:#666">アプリ版：2027-01-01（料金・グッズ設定ボタン）</small>
+<small style="display:inline-block;margin:4px;color:#666">アプリ版：2027-01-01（営業報告見出し変更）</small>
 
 <div id="controls">
 
@@ -1418,6 +1418,7 @@ function makeClosingReport() {
   const stats = {
     date:currentDateKey,
     device:DEVICE_NAME,
+    ...(getCallDepartment()?{callDepartment:getCallDepartment()}:{}),
     mode:el('playMode')?.value || 'fuwafuwa',
     count10:press10,count20:press20,count30:press30,
     revenue10:revenue[10],revenue20:revenue[20],revenue30:revenue[30],
@@ -1485,7 +1486,8 @@ async function sendClosingReport() {
       type:'owner_call',ts:Date.now(),device:DEVICE_NAME,
       page:'ふわふわタイマー（運営終了）',message:report.message,
       reportKind:'closing_sales',reportDate:report.snapshot.date,
-      reportSignature:report.signature,eventId:newEventId()
+      reportSignature:report.signature,eventId:newEventId(),
+      callDepartment:report.snapshot.callDepartment || ''
     });
     localStorage.setItem('bbLastClosingReportV1',JSON.stringify({
       date:report.snapshot.date,signature:report.signature,status:result
