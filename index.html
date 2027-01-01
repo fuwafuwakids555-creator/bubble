@@ -234,6 +234,168 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 .goodsSettingRow .goodsPrice{width:6em}
 #goodsForm button{font-size:16px;padding:5px 9px}
 </style>
+
+  <style>
+@media (max-width:700px){
+
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+    margin:8px;
+  }
+
+  h1{
+    font-size:18px;
+    margin:6px 0;
+  }
+
+  #deviceLabel{
+    font-size:18px;
+    margin:4px 0;
+  }
+
+  #networkStatus{
+    font-size:13px;
+    padding:5px 8px;
+    margin:3px 0;
+  }
+
+  body > small{
+    font-size:11px;
+    margin:3px 0!important;
+  }
+
+  /* 設定項目の整理 */
+  #controls{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:6px;
+    align-items:center;
+    margin:4px 0;
+    font-size:13px;
+  }
+
+  #controls > label{
+    white-space:nowrap;
+  }
+
+  #timerCount,#startNumber,#playMode{
+    width:100%;
+    min-width:0;
+    box-sizing:border-box;
+    font-size:16px;
+    padding:4px;
+    min-height:34px;
+  }
+
+  #playMode{
+    grid-column:span 3;
+  }
+
+  /* 個数確定・端末名変更 */
+  #controls #createBtn,
+  #controls #deviceBtn{
+    grid-column:span 2;
+    background:#e9e9e9;
+    color:#111;
+    border:1px solid #bbb;
+  }
+
+  /* ボタンサイズ統一 */
+  #controls #createBtn,
+  #controls #deviceBtn,
+  #operationButtons button,
+  #settingsButtons button{
+    width:100%;
+    min-width:0;
+    margin:0;
+    font-size:15px;
+    padding:7px 4px;
+    min-height:44px;
+    border-radius:8px;
+    box-sizing:border-box;
+  }
+
+  /* 営業・設定ボタンを2列に */
+  #operationButtons,#settingsButtons{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px;
+    margin:0;
+  }
+
+  #callDepartmentBox,#operationButtons,
+  #settingsButtons,#openingCheckStatus,
+  #closingReportStatus,.timerSettingsPanel{
+    grid-column:1 / -1;
+    min-width:0;
+  }
+
+  /* 事業部選択 */
+  #callDepartmentBox{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:4px 6px;
+    padding:6px 8px;
+    margin:0;
+    font-size:13px;
+  }
+
+  #callDepartmentBox > span{
+    grid-column:1 / -1;
+  }
+
+  #openingCheckStatus,#closingReportStatus{
+    font-size:12px;
+    margin:0;
+  }
+
+  #openingCheckStatus:empty,
+  #closingReportStatus:empty{
+    display:none;
+  }
+
+  .timerSettingsPanel{
+    margin:0;
+  }
+
+  /* 音声ボタンを横並びに */
+  #controls + div:not(#timers){
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px;
+    padding:6px!important;
+    margin:6px 0!important;
+  }
+
+  #prepareAudioBtn,#messageAudioBtn{
+    font-size:clamp(12px,3.7vw,15px)!important;
+    padding:6px 2px!important;
+    width:100%;
+    min-width:0;
+    min-height:44px;
+    margin:0!important;
+  }
+
+  #controls + div:not(#timers) > p{
+    grid-column:1 / -1;
+    margin:0!important;
+  }
+
+  #controls + div:not(#timers) > p:empty{
+    display:none;
+  }
+
+  #audioStatus{
+    font-size:12px;
+  }
+
+  #timers{
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:6px;
+  }
+
+}
+</style>
 </head>
 
 <body>
