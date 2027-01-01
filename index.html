@@ -417,6 +417,159 @@ button.timerBtn.goodsBtn:active,button.timerBtn.goodsBtn.goodsRecorded {backgrou
 
 }
 </style>
+  <style>
+
+/* 緑色基調・丸ゴシックデザイン */
+
+body{
+  background:#f5f8f5;
+}
+
+h1,#deviceLabel,#networkStatus,
+#controls,#controls button,
+#controls input,#controls select,
+#prepareAudioBtn,#messageAudioBtn{
+  font-family:"Hiragino Maru Gothic ProN",
+    "M PLUS Rounded 1c",
+    "Hiragino Sans",
+    "Yu Gothic",Meiryo,sans-serif;
+}
+
+h1,#deviceLabel{
+  color:#28483b;
+}
+
+/* 個数確定・端末名変更 */
+#controls #createBtn,
+#controls #deviceBtn{
+  background:#dceade;
+  color:#315a43;
+  border:1px solid #b9d2bf;
+}
+
+/* 営業開始 */
+#openingCheckBtn{
+  background:#318653;
+  color:#fff;
+  border:1px solid #318653;
+}
+
+/* 営業終了 */
+#closingReportBtn{
+  background:#225343;
+  color:#fff;
+  border:1px solid #225343;
+}
+
+/* 料金設定・グッズ設定 */
+#settingsButtons button{
+  background:#668879;
+  color:#fff;
+  border:1px solid #668879;
+}
+
+#settingsButtons button[aria-expanded="true"]{
+  background:#365e4d;
+}
+
+/* 音声設定 */
+#prepareAudioBtn{
+  background:#37817e!important;
+  color:#fff!important;
+  border:1px solid #37817e!important;
+}
+
+#messageAudioBtn[aria-pressed="false"]{
+  background:#7e8a83!important;
+  border:1px solid #7e8a83!important;
+}
+
+#messageAudioBtn[aria-pressed="true"]{
+  background:#318653!important;
+  border:1px solid #318653!important;
+}
+
+/* 音声設定の背景 */
+#controls + div:not(#timers){
+  background:#eef4ef!important;
+  border:1px solid #b9d2bf!important;
+  border-radius:12px!important;
+}
+
+/* ボタンの角を丸くする */
+#controls #createBtn,
+#controls #deviceBtn,
+#operationButtons button,
+#settingsButtons button,
+#prepareAudioBtn,#messageAudioBtn{
+  border-radius:12px!important;
+  font-weight:600;
+}
+
+/* 呼出し・両替の文字を非表示 */
+#callDepartmentBox > span:first-child{
+  display:none;
+}
+
+/* 事業部選択 */
+#callDepartmentBox{
+  background:#fff;
+  border:1px solid #c8d9ce;
+  border-radius:12px;
+  color:#28483b;
+}
+
+#callDepartmentBox input[type="checkbox"]{
+  accent-color:#318653;
+}
+
+/* スマートフォン用 */
+@media (max-width:700px){
+
+  #callDepartmentBox{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px;
+    margin:0;
+    padding:8px 6px;
+    font-size:clamp(13px,4vw,16px);
+    grid-column:1 / -1;
+  }
+
+  #callDepartmentBox label{
+    justify-content:center;
+    white-space:nowrap;
+  }
+
+  #controls #createBtn,
+  #controls #deviceBtn,
+  #operationButtons button,
+  #settingsButtons button{
+    font-size:clamp(16px,4.8vw,20px);
+    min-height:44px;
+    width:100%;
+    margin:0;
+    padding:7px 4px;
+    white-space:nowrap;
+  }
+
+  #operationButtons,
+  #settingsButtons{
+    gap:6px;
+    margin:0;
+  }
+
+  #prepareAudioBtn,#messageAudioBtn{
+    font-size:clamp(13px,4.2vw,18px)!important;
+    min-height:44px;
+    white-space:nowrap;
+    padding:6px 2px!important;
+    margin:0!important;
+  }
+
+}
+
+</style>
 </head>
 
 <body>
