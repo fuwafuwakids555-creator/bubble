@@ -1301,7 +1301,7 @@ async function notifyOpeningReport(day,settings,record){
   if(getLastOpeningNotice(key)===signature && !confirm("同じ営業開始報告を送信処理済みです。再送しますか？")){
     return "営業開始報告は送信処理済みです。";
   }
-  const details=["端末名："+settings.device,"タイマー："+settings.count+"個（"+settings.range+"）",
+  const details=["タイマー："+settings.count+"個（"+settings.range+"）",
     ...settings.prices.map(p=>p.label+"："+yen(p.amount)),...settings.goods.map(p=>p.name+"："+yen(p.amount))];
   const data={type:"owner_call",ts:Date.now(),device:settings.device,page:"ふわふわタイマー（営業開始）",
     message:openingNoticeMessage(day,record,details),reportKind:"opening_float",reportDate:day,reportSignature:signature,eventId:newEventId(),
