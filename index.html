@@ -1271,7 +1271,14 @@ let openingReportBusy=false;
 function openingNoticeMessage(day,record,details){
   const lines=["✅【営業開始報告】","営業日："+day,
     "開始時刻："+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit",hour12:false}),
-    openingFloatReportLine(record),"※釣銭は売上に含みません。"];
+        record ? [
+      "釣銭合計："+record.total.toLocaleString("ja-JP")+"円",
+      "5千円札："+record.counts[5000]+"枚",
+      "千円札："+record.counts[1000]+"枚",
+      "500円玉："+record.counts[500]+"枚",
+      "100円玉："+record.counts[100]+"枚"
+    ].join("\n") : "開始釣銭：未登録",
+    "※釣銭は売上に含みません。"];
   let message=lines.join("\n");
   for(const detail of details){
     if(message.length+detail.length+1>470){message+="\n（設定明細の一部は省略）";break;}
